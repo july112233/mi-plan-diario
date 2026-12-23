@@ -1,7 +1,7 @@
 // Mi Plan Diario · Coach. Cloudflare Worker ES module. Único secreto: GEMINI_API_KEY.
 // El cliente actual usa POST / con el formato REST de Gemini. GET /health no usa cuota.
 import diaryHTML from './index.html';
-const VERSION = 'coach-2026-12-23.5';
+const VERSION = 'coach-2026-12-23.6';
 const ORIGIN = 'https://dynamic-alpaca-4f134b.netlify.app';
 const API = 'https://generativelanguage.googleapis.com/v1beta/models';
 const DEADLINE_MS = 4900;
@@ -372,6 +372,8 @@ export default {
       if (!state.key) throw problem(500, 'MISSING_SECRET', 'Falta configurar GEMINI_API_KEY en Cloudflare.');
       const input=await readPayload(request,state.until);
       const payload=path==='/etiqueta'?packLabelRequest(input):buildPayload(input);
+      // Las fotografías incluyen un desglose de ingredientes. No duplicar la inferencia.
+      if(path==='/' && payload.photo) state.until=start+11000;
       const reply = await generate(env, state, payload);
       headers['X-Coach-Model'] = state.attempts.at(-1).model;
       if (path==='/etiqueta') {
