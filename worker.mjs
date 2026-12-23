@@ -1,7 +1,7 @@
 // Mi Plan Diario · Coach. Cloudflare Worker ES module. Único secreto: GEMINI_API_KEY.
 // El cliente actual usa POST / con el formato REST de Gemini. GET /health no usa cuota.
 import diaryHTML from './index.html';
-const VERSION = 'coach-2026-12-23.3';
+const VERSION = 'coach-2026-12-23.4';
 const ORIGIN = 'https://dynamic-alpaca-4f134b.netlify.app';
 const API = 'https://generativelanguage.googleapis.com/v1beta/models';
 const DEADLINE_MS = 4900;
@@ -330,11 +330,14 @@ export default {
         'X-Content-Type-Options':'nosniff','Content-Security-Policy':"frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
       }});
     }
-    const origin=request.headers.get('Origin');
+    // Algunos navegadores omiten Origin en POST de la misma web.
+    // Solo se admite la ruta local si el propio navegador la identifica como tal.
+    const local=new URL(request.url).origin===APP_ORIGIN && request.headers.get('Sec-Fetch-Site')==='same-origin';
+    const origin=request.headers.get('Origin') ?? (local?APP_ORIGIN:null);
     const allowed=origin===ORIGIN || origin===APP_ORIGIN;
     const requestId = crypto.randomUUID();
     const headers = {
-      'Access-Control-Allow-Origin': allowed?origin:ORIGIN, 'Vary': 'Origin',
+      'Access-Control-Allow-Origin': allowed?origin:ORIGIN, 'Vary': 'Origin, Sec-Fetch-Site',
       'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
       'Access-Control-Expose-Headers': 'X-Request-Id, X-Coach-Model, X-Coach-Version, Retry-After',
