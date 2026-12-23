@@ -9,6 +9,15 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Mi Plan">
     <meta name="theme-color" content="#F8F9FC">
+    <script>
+        function takeStepHash() {
+            const hash=location.hash;
+            if (!hash.startsWith('#pasos=')) return '';
+            history.replaceState(history.state,'',location.pathname+location.search);
+            return hash;
+        }
+        const firstStepHash=takeStepHash();
+    </script>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Plus Jakarta Sans & Inter -->
@@ -108,10 +117,100 @@
             #weekly-metrics button, #weekly-chart button { font-size: 10px; }
             #calendar-month-label { font-size: 13px; }
         }
+        #recap-card {border-radius:24px; overflow:hidden; background:#fff; box-shadow:0 5px 20px #3410690a}
+        .recap-cover {position:relative; display:flex; flex-direction:column; align-items:flex-start; width:100%; isolation:isolate; text-align:left;
+            padding:20px; overflow:hidden; color:#fff; background:radial-gradient(ellipse at 90% 110%,#c03ceb,transparent 55%),linear-gradient(113deg,#271158,#551dd9 80%)}
+        .rc-kicker {font-size:10px; font-weight:800; letter-spacing:.16em;color:#e0ff9b}
+        .recap-cover strong {font:800 clamp(23px,6.8vw,30px)/1.25 'Plus Jakarta Sans',sans-serif; letter-spacing:-1px; margin-top:4px}
+        .rc-mark {position:absolute; width:47%; right:-6%; top:50%; transform:translateY(-50%) rotate(12deg); z-index:-1}
+        #rc-petals {transform-origin:80px 80px; animation:rcSpin 30s linear infinite}
+        #recap-period {font-size:11px; margin-top:4px; color:#f2eaff}
+        #recap-cta {font-size:12px; font-weight:800; border-radius:24px; padding:8px 14px; margin-top:14px; background:#dcff91; color:#2e1356}
+        #rc-library:not([hidden]) {display:flex; align-items:center; gap:6px; padding:10px 15px; font-weight:600; font-size:11px}
+        #rc-periods {flex:1; min-width:0; height:35px; border-radius:10px; padding:0 4px; color:#5825b7; background:#f6f2ff; font-size:12px}
+        #rc-ready {width:100%; padding:16px 18px; background:#38177e; color:#fff; text-align:left; font-size:14px; border-radius:20px; font-weight:700}
+        #rc-trend {margin-top:8px; font-size:13px; color:#475569; line-height:1.6}
+        #rc-review {padding:16px 18px; background:#f0fdf7; border:1px solid #bcf6d8; border-radius:20px; font-size:14px}
+        #rc-read {margin-top:8px; font-weight:700; font-size:12px; padding:6px 0;color:#047857}
+        #recap-dialog {margin:auto; padding:0; border:0; max-width:100%; max-height:100%; width:460px; height:100vh; height:100dvh; background:#251749; color:white; overscroll-behavior:contain}
+        #recap-dialog::backdrop {background:rgba(12,7,30,.91);backdrop-filter:blur(6px)}
+        #rc-shell {position:relative; height:100%; display:flex; flex-direction:column; padding:max(16px,env(safe-area-inset-top)) 20px max(22px,env(safe-area-inset-bottom)); isolation:isolate; overflow:hidden;
+            background:radial-gradient(ellipse at 92% 2%,var(--halo),transparent 55%),radial-gradient(circle at 0 85%,var(--glow),transparent 44%),var(--bg)}
+        #rc-shell::before {content:''; position:absolute; inset:-15%; background:radial-gradient(#fff 1px,transparent 1.35px) 0 0/34px 34px; opacity:.09; transform:rotate(-14deg);z-index:-1}
+        #rc-tracks {display:flex; gap:4px; margin-bottom:12px}
+        #rc-tracks span {height:3px; background:#ffffff40; flex:1; border-radius:4px; overflow:hidden}
+        #rc-tracks i {display:block; background:white; height:100%; width:100%; transform-origin:left;transform:scaleX(0)}
+        #rc-top,#rc-nav {display:flex; align-items:center; gap:8px; flex-shrink:0}
+        #rc-top>div {flex:1}
+        #rc-top b {display:block; font-size:11px; letter-spacing:2px; color:var(--pop)}
+        #rc-dates {display:block;font-size:12px;margin-top:3px}
+        #rc-shell button {display:grid; place-items:center; min-width:44px; height:44px; border:1px solid #ffffff36; border-radius:30px; font-size:23px; background:#ffffff10; color:white; touch-action:manipulation}
+        #rc-shell button:active {transform:scale(.96)}
+        #rc-shell button:disabled {opacity:.32}
+        #rc-shell #rc-pause {font-size:16px}
+        #rc-stage {flex:1; overflow-y:auto; min-height:0; display:flex; flex-direction:column; touch-action:pan-y; scrollbar-width:none; text-align:center}
+        .rc-slide {margin:auto 0; padding:12px 0 20px; animation:rcRise .56s cubic-bezier(.2,.72,.25,1) both}
+        .rc-art {margin:0 auto 10px; width:min(100%,38vh,316px);width:min(100%,38dvh,316px); position:relative}
+        .rc-art svg {width:100%; overflow:visible}
+        .rc-art .rc-spin,.rc-art .rc-spark,.rc-art .rc-orbit,.rc-art .rc-zoom,.rc-art .rc-bob {transform-origin:center;transform-box:fill-box}
+        .rc-slide h2 {font:800 clamp(26px,4.1vh,40px)/1.1 'Plus Jakarta Sans',sans-serif;letter-spacing:-1.3px; margin:10px auto 12px; max-width:370px; text-wrap:balance}
+        .rc-slide p {font-size:clamp(14px,1.95vh,17px); line-height:1.55; max-width:340px; margin:auto; text-wrap:pretty}
+        .rc-tag {text-transform:uppercase; letter-spacing:2px; font-size:11px; font-weight:800; color:var(--pop)}
+        .rc-stat {color:var(--pop);font:800 clamp(42px,7.7vh,80px)/1 'Plus Jakarta Sans',sans-serif; letter-spacing:-.05em; margin:5px auto 6px}
+        #rc-nav {justify-content:space-between;padding-top:12px}
+        #rc-index {font-size:12px;letter-spacing:1px;font-weight:600}
+        #rc-shell #rc-next {padding:0 21px;font-size:14px;font-weight:800; background:var(--pop); color:#1d1437}
+        .rc-spin {animation:rcSpin 14s linear infinite}
+        .rc-orbit {animation:rcSpin 8s linear infinite reverse}
+        .rc-bob {animation:rcFloat 2.4s ease-in-out infinite alternate}
+        .rc-zoom {animation:rcZoom 2s ease-in-out infinite alternate}
+        .rc-spark {animation:rcSpark 1.6s ease-in-out infinite alternate}
+        .rc-wave {animation:rcWave 2.5s linear infinite}
+        .rc-path {stroke-dasharray:1; stroke-dashoffset:1; animation:rcDraw 3s ease forwards}
+        .rc-sparkle {mask-image:linear-gradient(black 45%,transparent 72%);-webkit-mask-image:linear-gradient(black 45%,transparent 72%);position:absolute; inset:0; pointer-events:none; overflow:hidden;z-index:-1}
+        .rc-sparkle i {position:absolute;top:-16px;width:7px;height:13px;border-radius:4px;animation:rcFall 5s linear infinite}
+        #rc-shell.is-paused * {animation-play-state:paused !important}
+        @keyframes rcSpin {to {transform:rotate(360deg)}}
+        @keyframes rcFloat {from{transform:translateY(-6px) rotate(-5deg)}to{transform:translateY(6px) rotate(5deg)}}
+        @keyframes rcWave {to{transform:translateX(-100px)}}
+        @keyframes rcDraw {to{stroke-dashoffset:0}}
+        @keyframes rcZoom {from{transform:scale(.93)}to{transform:scale(1.04)}}
+        @keyframes rcSpark {from{transform:scale(.5) rotate(-15deg);opacity:.45}to{transform:scale(1.16) rotate(15deg);opacity:1}}
+        @keyframes rcRise {from{transform:translateY(25px) scale(.94);opacity:0}to{transform:none;opacity:1}}
+        @keyframes rcFall {to{transform:translate3d(30px,115vh,0) rotate(620deg)}}
+        @media (max-height:690px) { .rc-art {width:28vh} .rc-stat {font-size:40px} .rc-slide h2{font-size:25px;margin:7px auto} .rc-slide p{font-size:14px} }
+        @media (max-width:360px) { .recap-cover {padding:16px} #recap-period {font-size:10px} #rc-shell{padding-left:15px;padding-right:15px} }
+        @media (prefers-reduced-motion:reduce) {
+            #rc-petals, #rc-shell * {animation:none !important} .rc-path {stroke-dashoffset:0}
+        }
+        #rc-shell.is-paused .rc-slide {animation:none}
+        #rc-shell.is-paused .rc-path {stroke-dashoffset:0}
+        #rc-shell.is-paused .rc-sparkle {display:none}
+        #rc-shell .rc-stat {font-size:clamp(34px,min(12vw,7.2vh),58px)}
+        #weekly-metrics button {font-size:clamp(10px,2.9vw,12px)}
+        #steps-day {appearance:none}
+        @media(max-width:360px) { #weekly-metrics button {font-size:9.5px} #rc-library:not([hidden]) {flex-wrap:wrap} }
+        @media (max-width:360px) { #rc-library:not([hidden]) {display:grid;grid-template-columns:minmax(0,1fr);gap:4px} #rc-periods {width:100%} }
     </style>
 </head>
 <body class="text-slate-800 antialiased selection:bg-lavender-100 selection:text-lavender-700">
 
+    <dialog id="recap-dialog" aria-labelledby="rc-title">
+        <div id="rc-shell">
+            <div id="rc-tracks" aria-hidden="true"></div>
+            <div id="rc-top">
+                <div><b>MI PLAN DIARIO</b><span id="rc-dates"></span></div>
+                <button type="button" id="rc-pause" aria-label="Pausar" onclick="pauseRecap()"></button>
+                <button type="button" id="rc-close" aria-label="Cerrar Wrapped" onclick="closeRecap()">×</button>
+            </div>
+            <div id="rc-stage" aria-live="polite"></div>
+            <div id="rc-nav">
+                <button type="button" id="rc-back" onclick="moveRecap(-1)" aria-label="Anterior">←</button>
+                <span id="rc-index"></span>
+                <button type="button" id="rc-next" onclick="moveRecap(1)">Siguiente →</button>
+            </div>
+        </div>
+    </dialog>
     <!-- App Shell Container (Mobile-first, centered on desktop) -->
     <div id="app" class="max-w-md mx-auto min-h-screen bg-[#F8F9FC] relative pb-28 shadow-2xl shadow-slate-200/60 flex flex-col">
 
@@ -162,6 +261,12 @@
             <!-- ================= TAB 1: HOY ================= -->
             <section id="tab-hoy" class="tab-panel space-y-4 animate-fade-up">
                 
+                <button type="button" id="rc-ready" hidden>Tu Wrapped de 15 días ya está listo ✨ →</button>
+                <div id="rc-review" role="status" hidden>
+                    <strong id="rc-good-news"></strong>
+                    <p id="rc-trend"></p>
+                    <button type="button" id="rc-read">Entendido ✓</button>
+                </div>
                 <!-- Motivational Banner -->
                 <div class="rounded-[24px] p-4 bg-gradient-to-br from-lavender-500 via-sky-500 to-mint-500 text-white shadow-soft relative overflow-hidden">
                     <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/15 blur-xl"></div>
@@ -368,6 +473,24 @@
 
             <!-- ================= TAB 3: PROGRESO ================= -->
             <section id="tab-progreso" class="tab-panel hidden space-y-4 animate-fade-up">
+                <div id="recap-card">
+                    <button class="recap-cover" type="button" id="open-recap" onclick="showRecap()">
+                        <span class="rc-kicker" id="recap-label">15 DÍAS CONTIGO</span>
+                        <strong>Tu Wrapped</strong>
+                        <span id="recap-period"></span>
+                        <span id="recap-cta">Ver adelanto →</span>
+                        <svg viewBox="0 0 160 160" class="rc-mark" aria-hidden="true">
+                            <g id="rc-petals"></g>
+                            <circle cx="80" cy="80" r="21" fill="#ffe8ff"/>
+                            <path d="M72 83q8 10 16 0M74 74v4M86 74v4" fill="none" stroke="#221545" stroke-width="3" stroke-linecap="round"/>
+                        </svg>
+                    </button>
+                    <div id="rc-library" hidden>
+                        <label for="rc-periods">Tus ediciones</label>
+                        <select id="rc-periods" onchange="chooseRecap()"></select>
+                    </div>
+                </div>
+
 
                 <div class="bg-white rounded-[24px] p-4 shadow-card border border-slate-100 space-y-3">
                     <div class="flex items-center justify-between gap-2">
@@ -377,11 +500,12 @@
                         </div>
                         <span id="weekly-avg-badge" class="shrink-0 text-xs font-bold text-center px-2.5 py-1.5 rounded-2xl bg-lavender-50 text-lavender-600"></span>
                     </div>
-                    <div id="weekly-metrics" role="group" aria-label="Qué mostrar en la gráfica" class="grid grid-cols-4 gap-0.5 rounded-2xl p-1 bg-slate-100">
+                    <div id="weekly-metrics" role="group" aria-label="Qué mostrar en la gráfica" class="grid grid-cols-5 gap-0.5 rounded-2xl p-1 bg-slate-100">
                         <button type="button" data-metric="habits">Hábitos</button>
                         <button type="button" data-metric="water">Agua</button>
                         <button type="button" data-metric="food">Comidas</button>
                         <button type="button" data-metric="sleep">Sueño</button>
+                        <button type="button" data-metric="steps">Pasos</button>
                     </div>
                     <div id="weekly-chart" class="grid grid-cols-7 gap-0.5" role="group" aria-label="Datos diarios"></div>
                     <p id="weekly-note" class="text-[11px] leading-relaxed text-slate-500"></p>
@@ -408,6 +532,56 @@
                     <div id="day-detail" class="border-t border-slate-100 pt-3 space-y-3 text-sm text-slate-700 break-words" role="region" aria-live="polite" aria-label="Detalle del día"></div>
                 </div>
 
+                <div id="steps-card" class="bg-white rounded-[24px] p-4 shadow-card border border-slate-100 space-y-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-2xl bg-mint-50 text-mint-600 flex items-center justify-center"><i data-lucide="footprints" class="w-5 h-5"></i></div>
+                        <div>
+                            <h3 class="font-display font-bold text-base text-slate-900">Mis pasos</h3>
+                            <p class="text-xs text-slate-500" id="today-steps"></p>
+                        </div>
+                    </div>
+                    <form id="steps-form" onsubmit="saveSteps(event)" class="space-y-2">
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="text-xs font-semibold text-slate-600">Día
+                                <input type="date" id="steps-day" required onchange="forgetStepLink();fillSteps()" class="block mt-1 min-w-0 w-full bg-slate-50 rounded-xl border border-slate-200 px-2 h-11 text-base">
+                            </label>
+                            <label class="text-xs font-semibold text-slate-600">Total del día
+                                <input id="steps-total" type="text" inputmode="numeric" required autocomplete="off" placeholder="Pasos" maxlength="12" class="block mt-1 w-full bg-slate-50 rounded-xl border border-slate-200 px-3 h-11 text-base">
+                            </label>
+                        </div>
+                        <p id="steps-hint" role="status" class="text-xs leading-relaxed text-slate-500"></p>
+                        <div class="flex gap-2">
+                            <button id="steps-save" type="submit" class="flex-1 rounded-xl bg-slate-900 py-3 text-white text-sm font-bold">Guardar pasos</button>
+                            <button type="button" id="steps-cancel" onclick="forgetStepLink();fillSteps()" class="px-3 bg-slate-100 rounded-xl text-sm font-semibold" hidden>Cancelar</button>
+                        </div>
+                    </form>
+                    <details class="text-xs leading-relaxed text-slate-600" id="apple-steps">
+                        <summary class="text-lavender-600 font-bold cursor-pointer py-1">Cómo traer mis pasos de Salud con Atajos</summary>
+                        <p class="my-2">Puedes copiar el total de Salud → Actividad → Pasos o configurar un atajo en tu iPhone. La web no tiene acceso directo a Salud.</p>
+                        <ol class="list-decimal pl-5 space-y-2">
+                            <li>En Atajos, crea un atajo y añade <b>Buscar muestras de salud</b>. Selecciona Pasos, fecha de inicio de hoy y agrupa por día. Autoriza solo la lectura de pasos.</li>
+                            <li>Añade <b>Calcular estadísticas</b>, elige Suma y redondea el resultado a unidades, sin separador de miles.</li>
+                            <li>Añade <b>Texto</b>. Pega el enlace de abajo y coloca la variable del resultado justo después del signo igual.</li>
+                            <li>Añade <b>Abrir URL</b> con ese texto. Ejecuta el atajo en el mismo Safari donde usas el diario. También puedes ejecutarlo desde una automatización a la hora que elijas.</li>
+                            <li>Compara el total con Salud, sobre todo si usas un Apple Watch. Revisa la fecha y pulsa <b>Guardar pasos</b>. El nuevo total sustituye al anterior.</li>
+                        </ol>
+                        <input id="steps-link" aria-label="Enlace para Atajos" readonly onclick="this.select()" class="w-full rounded-xl border px-3 py-2 mt-2 text-base"/>
+                        <button type="button" onclick="copyStepsLink()" class="text-lavender-600 font-semibold py-2">Copiar enlace para Atajos</button>
+                        <p>El enlace lleva solo el total y puede quedar en el historial del dispositivo. La pestaña conserva el borrador hasta 10 minutos si recargas. El diario lo guarda cuando confirmas.</p>
+                    </details>
+                </div>
+                <section id="food-review" class="rounded-[24px] border border-mint-100 bg-white shadow-card p-4 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="font-display font-bold text-base text-slate-900">Cómo va tu alimentación</h3>
+                        <span class="text-[10px] font-bold bg-mint-50 text-mint-600 rounded-full px-2 py-1">Semanal</span>
+                    </div>
+                    <p id="food-comparison" class="text-sm leading-relaxed text-slate-700"></p>
+                    <p id="food-dates" class="text-xs text-slate-500"></p>
+                    <details class="text-xs text-slate-500 leading-relaxed">
+                        <summary class="py-1 font-bold text-lavender-600 cursor-pointer">Cómo se compara</summary>
+                        <p>Comparamos dos semanas completas. Contamos en qué proporción de los días con registros de alimentación marcaste cada meta activa en ambas semanas. Se necesitan al menos tres días por semana. Las metas son reducir el azúcar, empezar por la proteína y comer despacio sin pantallas. Un día sin datos se omite.</p>
+                    </details>
+                </section>
                 <!-- Mediciones y perfil -->
                 <div class="bg-white rounded-[24px] p-5 shadow-card border border-slate-100 space-y-4">
                     <div class="flex items-center justify-between">
@@ -434,18 +608,14 @@
 
                     <button type="button" id="record-weight" onclick="saveProfile(true)" class="w-full rounded-2xl bg-lavender-50 px-3 py-3 text-sm text-lavender-600 font-bold">Registrar peso de hoy</button>
                     <div id="weight-history" aria-live="polite"></div>
-                    <details id="weight-simulation" class="border-t border-slate-100 pt-3">
-                        <summary class="cursor-pointer text-sm font-bold text-slate-700 py-1">Ver proyección orientativa</summary>
-                        <p class="text-xs text-slate-500 my-2">Esta simulación usa las metas y el agua de los últimos 7 días. El peso real solo cambia cuando lo registras.</p>
-                        <span id="weight-eta-badge" class="inline-block mb-1 text-[11px] font-bold px-2 py-1 rounded-full bg-lavender-50 text-lavender-600"></span>
-                    <div class="bg-gradient-to-b from-slate-50/80 to-white rounded-2xl p-3 border border-slate-100">
-                        <div id="weight-chart-container" class="w-full"></div>
-                        <div class="flex items-center justify-between text-[11px] text-slate-500 mt-2 px-1">
-                            <span id="weight-chart-rate" class="font-semibold text-slate-600">Ritmo estimado: --</span>
-                            <span id="weight-chart-eta-date" class="font-bold text-mint-600">Meta: --</span>
-                        </div>
+                    <div class="rounded-2xl bg-lavender-50 p-3.5">
+                        <h4 id="weight-heading" class="text-sm font-bold text-lavender-600"></h4>
+                        <p id="weight-outlook" class="text-xs leading-relaxed text-slate-700 mt-1.5"></p>
+                        <details class="text-xs leading-relaxed mt-2 text-slate-600">
+                            <summary class="font-bold cursor-pointer">Cómo se estima</summary>
+                            <p class="mt-1">Se usa la mediana de los cambios diarios entre pesajes separados por al menos una semana. Solo se muestra una estimación a 14 días si la bajada es consistente, hay un dato reciente y el cálculo queda dentro de tu meta. Los pasos, el agua y las comidas se muestran por separado.</p>
+                        </details>
                     </div>
-                    </details>
                 </div>
 
                 <!-- Achievements / Medals -->
@@ -853,6 +1023,8 @@
                     return false;
                 }
                 rememberPlans();
+                const start=diaryOrigin(getTodayKey());
+                if (start) state.recapStart=start;
                 const next=JSON.stringify(state);
                 localStorage.setItem(STORAGE_KEY,next);
                 if (localStorage.getItem(STORAGE_KEY)!==next) throw Error();
@@ -922,6 +1094,7 @@
         }
 
         function renderHeader() {
+            renderHighlights();
             const todayKey = getTodayKey();
             const pct = getCompletionForDate(todayKey);
             const streak = calculateStreak();
@@ -1125,7 +1298,8 @@
             habits: {unit:'%',color:'#8b5cf6',label:'Metas cumplidas y avance de agua'},
             water: {unit:' ml',color:'#0ea5e9',label:'Agua registrada en mililitros'},
             food: {unit:'',color:'#fb836d',label:'Cantidad de comidas registradas'},
-            sleep: {unit:' h',color:'#14b8a6',label:'Horas de sueño registradas'}
+            sleep: {unit:' h',color:'#14b8a6',label:'Horas de sueño registradas'},
+            steps: {unit:' pasos',color:'#219478',label:'Pasos registrados por día'}
         };
 
         function dayData(key) {
@@ -1135,10 +1309,11 @@
             const sleeps=state.sleepLogs.filter(onDate);
             const signs=state.nsvLogs.filter(onDate);
             const kg=state.weightByDate?.[key];
+            const steps=state.stepsByDate?.[key]??null;
             const hours=sleeps.reduce((sum,r)=>sum+(Number(r.hours)||0),0);
-            const hasData=Boolean(foods.length || sleeps.length || signs.length || kg || habits.hasHabits);
-            return {key,...habits,foods,sleeps,signs,kg,hours,hasData,
-                values:{habits:habits.hasHabits?habits.pct:null,water:habits.ml||null,food:foods.length||null,sleep:hours||null}};
+            const hasData=Boolean(foods.length || sleeps.length || signs.length || kg || steps!==null || habits.hasHabits);
+            return {key,...habits,foods,sleeps,signs,kg,hours,hasData,steps,
+                values:{steps,habits:habits.hasHabits?habits.pct:null,water:habits.ml||null,food:foods.length||null,sleep:hours||null}};
         }
 
         function moveMonth(offset) {
@@ -1258,6 +1433,10 @@
             if (day.key>getTodayKey() || !day.hasData) {
                 add('p',day.key>getTodayKey()?'Esta fecha todavía no ha llegado.':'No hay registros guardados para este día.',
                     'text-xs text-slate-500 bg-slate-50 rounded-xl px-3 py-3');
+                if (day.key<=getTodayKey()) {
+                    const btn=add('button','+ Añadir pasos','text-xs font-bold text-mint-600 py-2');
+                    btn.type='button'; btn.onclick=()=>editSteps(day.key);
+                }
                 return;
             }
             const tiles=add('div','','grid grid-cols-3 gap-1.5');
@@ -1297,6 +1476,9 @@
                 add('p','Sueño',label,group);
                 for (const s of day.sleeps) add('p',(s.bedTime && s.wakeTime?s.bedTime+' – '+s.wakeTime+' · ':'')+prettyNumber(Number(s.hours))+' h',line,group);
             }
+            const stepRow=add('button',(day.steps==null?'+ Añadir pasos':localNumber(day.steps)+' pasos · Editar'),'text-xs font-bold text-mint-600 py-2');
+            stepRow.type='button';
+            stepRow.onclick=()=>editSteps(day.key);
             if (day.kg) add('p','Peso registrado · '+prettyNumber(day.kg)+' kg','text-xs font-semibold text-sky-700');
             if (day.signs.length) {
                 const group=add('div','','space-y-1');
@@ -1551,6 +1733,7 @@
         }
 
         function renderProgreso() {
+            renderHighlights();
             renderWeightProjection();
             renderProgressDates();
             renderBadges();
@@ -1595,6 +1778,7 @@
                 return;
             }
             renderWeightProjection();
+            renderHighlights();
             if (measured) renderProgressDates();
             showToast('✓',measured?'Peso de hoy guardado.':'Perfil actualizado.');
         }
@@ -1648,8 +1832,6 @@
         }
 
         function renderWeightProjection() {
-            const container = document.getElementById('weight-chart-container');
-            if (!container) return;
             const prof = state.profile || { heightCm: 158, currentWeightKg: 62, targetWeightKg: 55 };
             const hEl = document.getElementById('prof-height');
             const cEl = document.getElementById('prof-current');
@@ -1658,73 +1840,6 @@
             if (cEl!==document.activeElement) cEl.value=prof.currentWeightKg;
             if (tEl!==document.activeElement) tEl.value=prof.targetWeightKg;
             renderWeightHistory();
-
-            const today = new Date();
-            let sumPct = 0;
-            for (let i = 0; i < 7; i++) {
-                const d = new Date(today);
-                d.setDate(today.getDate() - i);
-                const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-                sumPct += getCompletionForDate(key);
-            }
-            const avgPct = sumPct / 7;
-            const weeklyRate = prof.currentWeightKg <= prof.targetWeightKg
-                ? 0
-                : Math.round((0.18 + (avgPct / 100) * 0.37) * 100) / 100;
-
-            const diffKg = Math.max(0, prof.currentWeightKg - prof.targetWeightKg);
-            const weeksNeeded = weeklyRate > 0 ? Math.ceil(diffKg / weeklyRate) : 0;
-            const etaDate = new Date(today);
-            etaDate.setDate(today.getDate() + weeksNeeded * 7);
-            const etaLabel = weeksNeeded === 0
-                ? '¡Meta alcanzada!'
-                : etaDate.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' });
-            const todayLabel = today.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
-
-            const etaBadge = document.getElementById('weight-eta-badge');
-            const rateEl = document.getElementById('weight-chart-rate');
-            const etaDateEl = document.getElementById('weight-chart-eta-date');
-            if (etaBadge) etaBadge.innerText = weeksNeeded === 0 ? '¡Logrado! 🎉' : `~${weeksNeeded} sem`;
-            if (rateEl) rateEl.innerText = weeklyRate > 0 ? `Ritmo: -${weeklyRate} kg/sem` : 'En mantenimiento';
-            if (etaDateEl) etaDateEl.innerText = `Meta: ${etaLabel}`;
-
-            const w = 300, h = 115, padX = 28, padTop = 20, padBot = 26;
-            const startY = padTop + 4;
-            const endY = weeksNeeded === 0 ? startY : h - padBot - 6;
-            const ctrlX1 = padX + (w - padX * 2) * 0.35;
-            const ctrlY1 = startY + (endY - startY) * 0.25;
-            const ctrlX2 = padX + (w - padX * 2) * 0.65;
-            const ctrlY2 = startY + (endY - startY) * 0.85;
-            const endX = w - padX;
-
-            const midX = (padX + endX) / 2;
-            const midY = (startY + endY) / 2 + 4;
-            const midKg = (prof.currentWeightKg - diffKg / 2).toFixed(1);
-
-            container.innerHTML = `
-                <svg viewBox="0 0 ${w} ${h}" class="w-full h-auto overflow-visible">
-                    <defs>
-                        <linearGradient id="wtLineGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                            <stop offset="0%" stop-color="#0EA5E9" />
-                            <stop offset="100%" stop-color="#10B981" />
-                        </linearGradient>
-                        <linearGradient id="wtAreaGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                            <stop offset="0%" stop-color="#10B981" stop-opacity="0.18" />
-                            <stop offset="100%" stop-color="#10B981" stop-opacity="0.0" />
-                        </linearGradient>
-                    </defs>
-                    <line x1="${padX}" y1="${endY}" x2="${endX}" y2="${endY}" stroke="#E2E8F0" stroke-dasharray="4 4" stroke-width="1" />
-                    <path d="M ${padX} ${startY} C ${ctrlX1} ${ctrlY1}, ${ctrlX2} ${ctrlY2}, ${endX} ${endY} L ${endX} ${h - padBot + 6} L ${padX} ${h - padBot + 6} Z" fill="url(#wtAreaGrad)" />
-                    <path d="M ${padX} ${startY} C ${ctrlX1} ${ctrlY1}, ${ctrlX2} ${ctrlY2}, ${endX} ${endY}" fill="none" stroke="url(#wtLineGrad)" stroke-width="3.5" stroke-linecap="round" />
-                    <circle cx="${padX}" cy="${startY}" r="5" fill="#0EA5E9" stroke="white" stroke-width="2" />
-                    <text x="${padX}" y="${startY - 9}" text-anchor="middle" font-size="10" font-weight="800" fill="#0284C7">${prof.currentWeightKg} kg</text>
-                    <text x="${padX}" y="${h - 4}" text-anchor="middle" font-size="9" font-weight="600" fill="#94A3B8">${todayLabel}</text>
-                    ${weeksNeeded > 1 ? `<circle cx="${midX}" cy="${midY}" r="3" fill="#38BDF8" /><text x="${midX}" y="${midY - 8}" text-anchor="middle" font-size="9" font-weight="700" fill="#64748B">~${midKg} kg</text>` : ''}
-                    <circle cx="${endX}" cy="${endY}" r="6.5" fill="#10B981" stroke="white" stroke-width="2.5" />
-                    <text x="${endX}" y="${endY - 10}" text-anchor="middle" font-size="10" font-weight="800" fill="#059669">${prof.targetWeightKg} kg 🎯</text>
-                    <text x="${endX}" y="${h - 4}" text-anchor="middle" font-size="9" font-weight="700" fill="#059669">${etaLabel}</text>
-                </svg>
-            `;
         }
 
         /* =========================================================
@@ -1980,6 +2095,10 @@
             coachIssues.clear();
             progressDay=getTodayKey();
             progressMetric='habits';
+            forgetStepLink();
+            recapChoice=recapCycle='';
+            byId('steps-day').value=getTodayKey();
+            fillSteps();
             closeResetModal();
             initUI();
             showToast('🔄', 'Datos reiniciados');
@@ -2732,7 +2851,423 @@ ${nsvSummary}`;
             window.lucide?.createIcons();
         }
 
-        window.onload = initUI;
+        // Los totales, las historias y las comparaciones usan solo este diario.
+        const byId=id=>document.getElementById(id);
+        const normalDay=k=>typeof k==='string' && /^20\d\d-\d\d-\d\d$/.test(k) &&
+            Number.isFinite(+dayDate(k)) && shiftDay(k,0)===k;
+        const daysBetween=(a,b)=>Math.round((dayDate(b)-dayDate(a))/86400000);
+        const rangeLabel=(a,b)=>(a===b?'':dateTag(a)+' – ')+dateTag(b)+' · '+b.slice(0,4);
+        const localNumber=n=>Math.round(n).toLocaleString('es-CO');
+        function diaryOrigin(today) {
+            if (normalDay(state.recapStart) && state.recapStart<=today) return state.recapStart;
+            const keys=[...state.foodLogs,...state.sleepLogs,...state.nsvLogs].map(r=>r.dateKey);
+            for (const [k,e] of Object.entries(state.history)) {
+                if (e?.waterMl>0 || e?.water>0 || e?.completedIds?.length) keys.push(k);
+            }
+            keys.push(...Object.keys(state.weightByDate||{}),...Object.keys(state.stepsByDate||{}));
+            return keys.filter(k=>normalDay(k)&&k<=today).sort()[0];
+        }
+
+        // Referencia matemática corta basada solo en mediciones recientes. Sin convertir hábitos en kg.
+        function weightOutlook(today) {
+            const rows=Object.entries(state.weightByDate||{}).filter(([k,v])=>
+                normalDay(k) && k<=today && daysBetween(k,today)<=42 && Number.isFinite(v) && v>0
+            ).sort(([a],[b])=>a.localeCompare(b));
+            const last=rows.at(-1);
+            const info={title:'Tu tendencia de peso',text:'Para estimarla hacen falta al menos 4 pesajes en fechas distintas, repartidos en 14 días o más durante las últimas 6 semanas.'};
+            if (rows.length<4 || daysBetween(rows[0][0],last[0])<14) return info;
+            if (daysBetween(last[0],today)>7) return {...info,text:'Actualiza tu última medición para revisar la tendencia.'};
+            const slopes=[];
+            for (let i=0;i<rows.length;i++) for (const [k,kg] of rows.slice(i+1)) {
+                const span=daysBetween(rows[i][0],k);
+                if (span>=7) slopes.push((kg-rows[i][1])/span);
+            }
+            slopes.sort((a,b)=>a-b);
+            const slope=(slopes[Math.floor(slopes.length/2)]+slopes[Math.floor((slopes.length-1)/2)])/2;
+            const diff=Math.round((last[1]-rows[0][1])*10)/10;
+            const trend=diff===0?'Tu primer y último peso coinciden.':
+                'Entre el '+dateTag(rows[0][0])+' y el '+dateTag(last[0])+', tu peso '+(diff<0?'bajó ':'subió ')+prettyNumber(Math.abs(diff))+' kg.';
+            if (diff>=0 || slopes.filter(s=>s<0).length/slopes.length<.75 || slope>=0 ||
+                -slope*7>last[1]*.01 || last[1]<=state.profile.targetWeightKg)
+                return {...info,text:trend+' Por ahora mostramos solo tus mediciones.'};
+            const kg=Math.round((last[1]+14*slope)*10)/10;
+            const change=Math.round((last[1]-kg)*10)/10;
+            if (kg<state.profile.targetWeightKg || change<=0) return {...info,text:trend+' Por ahora mostramos solo tus mediciones.'};
+            const when=shiftDay(last[0],14);
+            const forecast='Si se mantiene la tendencia de tus pesajes, el '+dateText(when,{day:'numeric',month:'long'})+
+                ' podrías estar cerca de '+prettyNumber(kg)+' kg, unos '+prettyNumber(change)+' kg menos que en tu último registro. Es una estimación y puede variar.';
+            return {title:'Proyección a 14 días',text:trend+' '+forecast,forecast};
+        }
+        const mealGoals={g1:'reducir el azúcar',g2:'empezar por la proteína',g3:'comer despacio y sin pantallas'};
+        function mealReview(origin,today) {
+            const weeks=Math.floor(daysBetween(origin,today)/7);
+            const next=shiftDay(origin,Math.max(2,weeks+1)*7);
+            const pending={message:'Registra comidas y marca tus metas de alimentación. Cuando haya dos semanas comparables podrás ver qué hábito cambió.',note:'Próxima revisión · '+dateTag(next)};
+            if (weeks<2) return pending;
+            const boundary=shiftDay(origin,weeks*7);
+            const days=Array.from({length:14},(_,i)=>dayData(shiftDay(boundary,i-14)));
+            const tracked=days.filter(d=>d.foods.length || d.done.some(g=>Object.hasOwn(mealGoals,g.id)));
+            const a=tracked.filter(d=>d.key<days[7].key), b=tracked.filter(d=>d.key>=days[7].key);
+            if (a.length<3 || b.length<3) return pending;
+            const rates=Object.keys(mealGoals).filter(id=>tracked.every(d=>d.goals.some(g=>g.id===id))).map(id=>{
+                const count=ds=>ds.filter(d=>d.done.some(g=>g.id===id)).length;
+                const from=count(a), to=count(b);
+                return {id,from,to,rise:to/b.length-from/a.length};
+            });
+            if (!rates.length || rates.every(g=>!g.from && !g.to)) return pending;
+            const note=rangeLabel(days[0].key,days[6].key)+' vs. '+rangeLabel(days[7].key,days[13].key);
+            const top=rates.sort((x,y)=>y.rise-x.rise)[0];
+            if (top.rise>0 && top.to>=2) {
+                return {boundary,positive:true,note,message:'¡July, avanzaste en '+mealGoals[top.id]+'! Marcaste esta meta en '+top.to+' de '+b.length+
+                    ' días con registros, frente a '+top.from+' de '+a.length+' la semana anterior.'};
+            }
+            return {note,message:'Esta semana marcaste al menos una meta de alimentación en '+b.filter(d=>d.done.some(g=>Object.hasOwn(mealGoals,g.id))).length+' de '+b.length+' días con registros. Puedes ver el detalle en el calendario.'};
+        }
+        function markRead(field,key) {
+            const prev=state[field];
+            state[field]=key;
+            if (!saveState()) {state[field]=prev;return;}
+            renderHighlights();
+        }
+        function renderHighlights() {
+            const today=getTodayKey(), origin=diaryOrigin(today)||today;
+            const review=mealReview(origin,today), weight=weightOutlook(today);
+            byId('food-comparison').textContent=review.message;
+            byId('food-dates').textContent=review.note;
+            byId('weight-heading').textContent=weight.title;
+            byId('weight-outlook').textContent=weight.text;
+            const alert=byId('rc-review');
+            alert.hidden=!review.positive || state.reviewRead===review.boundary;
+            if (!alert.hidden) {
+                byId('rc-good-news').textContent=review.message;
+                byId('rc-trend').textContent=weight.forecast||'Tu progreso en alimentación cuenta por sí mismo. Puedes consultar tus pesajes en Progreso.';
+                byId('rc-read').onclick=()=>markRead('reviewRead',review.boundary);
+            }
+            renderRecapCard(origin,today);
+            const count=state.stepsByDate?.[today];
+            byId('today-steps').textContent=Number.isInteger(count)?'Hoy · '+localNumber(count)+' pasos':'Hoy · Sin registro';
+            const input=byId('steps-day');
+            const oldToday=input.max;
+            input.max=today;
+            if (!input.value || (input.value===oldToday && oldToday!==today && !stepDraft)) {
+                input.value=today;
+                fillSteps();
+            }
+        }
+
+        let stepDraft=false;
+        // Borrador temporal si Safari recarga la pestaña antes de confirmar un atajo.
+        const draftKey='mi-plan-pasos-borrador';
+        function forgetStepLink() {
+            try {sessionStorage.removeItem(draftKey);} catch {}
+        }
+        function recentStepLink() {
+            try {
+                const draft=JSON.parse(sessionStorage.getItem(draftKey));
+                if (draft &&
+                    draft.until>Date.now() && normalDay(draft.key) && Number.isInteger(draft.n)) {
+                    return {hash:'#pasos='+draft.n+'&fecha='+draft.key,until:draft.until};
+                }
+            } catch {}
+            forgetStepLink();
+            return '';
+        }
+        function fillSteps() {
+            const k=byId('steps-day').value;
+            const count=state.stepsByDate?.[k];
+            byId('steps-total').value=count??'';
+            byId('steps-hint').textContent=count==null?'Usa el total que aparece en Salud.':'Guardaste '+localNumber(count)+' pasos. Al guardar, se reemplaza el total de este día.';
+            byId('steps-cancel').hidden=true;
+            stepDraft=false;
+        }
+        function readSteps(input) {
+            const text=String(input??'').trim();
+            if (!/^(?:\d{1,6}|\d{1,3}(?:[., \u00a0]\d{3}){1})$/.test(text)) return null;
+            return Number(text.replace(/\D/g,''));
+        }
+        function saveSteps(event) {
+            event.preventDefault();
+            const k=byId('steps-day').value;
+            const n=readSteps(byId('steps-total').value);
+            if (!normalDay(k) || k>getTodayKey() || n===null) {
+                showToast('👟','Revisa la fecha y escribe el total de pasos con números enteros.');
+                return;
+            }
+            const prev=state.stepsByDate;
+            state.stepsByDate={...prev,[k]:n};
+            if (!saveState()) {state.stepsByDate=prev;return;}
+            forgetStepLink();
+            fillSteps();
+            progressDay=k;
+            progressMetric='steps';
+            renderProgreso();
+            showToast('👟',localNumber(n)+' pasos guardados · '+dateTag(k));
+        }
+        async function copyStepsLink() {
+            const field=byId('steps-link');
+            try {await navigator.clipboard.writeText(field.value);showToast('✓','Enlace copiado.');}
+            catch {field.focus();field.select();showToast('📋','Mantén pulsado y selecciona Copiar.');}
+        }
+        function reviewStepLink(hash,until=Date.now()+600000) {
+            if (!hash?.startsWith('#pasos=')) return;
+            forgetStepLink();
+            const params=new URLSearchParams(hash.slice(1)), n=readSteps(params.get('pasos'));
+            const key=params.has('fecha')?params.get('fecha'):getTodayKey();
+            if (!normalDay(key) || key>getTodayKey() || n===null || params.getAll('pasos').length!==1) {
+                showToast('👟','No pude leer los pasos. Comprueba la fecha y el total en Salud.');
+                return;
+            }
+            try {sessionStorage.setItem(draftKey,JSON.stringify({key,n,until}));} catch {}
+            setTimeout(()=>{
+                try { if (JSON.parse(sessionStorage.getItem(draftKey))?.until===until) forgetStepLink(); } catch {}
+            },Math.max(0,until-Date.now()));
+            switchTab('progreso');
+            byId('steps-day').value=key;
+            fillSteps();
+            const previous=state.stepsByDate?.[key];
+            byId('steps-total').value=n;
+            byId('steps-hint').textContent='Desde Atajos · Verifica el total con Salud antes de guardarlo.'+
+                (previous!=null?' Sustituirá los '+localNumber(previous)+' pasos de esta fecha.':'');
+            stepDraft=true;
+            byId('steps-cancel').hidden=false;
+            requestAnimationFrame(()=>byId('steps-card').scrollIntoView({block:'center'}));
+        }
+
+        function syncOtherTab() {
+            if (!byId('steps-day').max || storageLocked) return;
+            let raw;
+            try { raw=localStorage.getItem(STORAGE_KEY); } catch { return; }
+            if (raw===storageSnapshot) return;
+            const fresh=loadState();
+            if (storageLocked) return;
+            state=fresh;
+            rememberPlans();
+            if (!stepDraft) fillSteps();
+            renderHeader(); renderWater(); renderDailyGoals(); renderProgreso(); renderChat();
+            if (activeTabName==='metas') renderManageGoals();
+        }
+        window.addEventListener('storage',evt=>{if (evt.key===STORAGE_KEY) syncOtherTab();});
+        window.addEventListener('pageshow',syncOtherTab);
+        const times=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+        function petals(n) {
+            return times(n,i=>'<ellipse cx="80" cy="44" rx="13" ry="35" fill="'+(i%2?'#dcff92':'#bbf98a')+'" transform="rotate('+i*360/n+' 80 80)"/>');
+        }
+        function recapArt(mode,days) {
+            const star=(x,y,size,fill,delay=0)=>'<g transform="translate('+x+' '+y+') scale('+size+')"><path class="rc-spark" style="animation-delay:-'+delay+'s" d="M0 -19Q1 -2 16 0Q1 1 0 19Q-1 1 -16 0Q-1 -2 0 -19" fill="'+fill+'"/></g>';
+            const smile='<path d="M111 126Q130 147 149 126M117 107v9M143 107v9" stroke="#25174c" stroke-width="6" stroke-linecap="round" fill="none"/>';
+            const ring='<circle cx="130" cy="118" r="106" stroke="white" opacity=".25" stroke-width="1.5" fill="none" stroke-dasharray="2 6" class="rc-orbit"/>';
+            const art={
+                hello:()=>'<g transform="translate(15 3) scale(1.44)"><g class="rc-spin">'+petals(14)+'</g></g><circle cx="130" cy="118" r="44" fill="#ffc3f8"/>'+smile,
+                meals:()=>ring+'<g class="rc-bob"><circle cx="130" cy="118" r="94" fill="#fff1d9"/><circle cx="130" cy="118" r="78" fill="#f5c6ce"/><circle cx="130" cy="118" r="73" fill="#ffe5c6"/>'+
+                    '<g transform="translate(88 93) rotate(-28)">'+times(4,i=>'<ellipse transform="rotate('+i*25+')" cy="-3" rx="12" ry="36" fill="'+(i%2?'#269974':'#78d05e')+'"/>')+'</g>'+
+                    '<path d="M127 58C181 25 225 114 166 142Q142 158 128 134C107 109 93 85 127 58" fill="#fffdf5"/><circle cx="153" cy="95" r="28" fill="#ffaf13"/><path d="M137 86q4-9 14-9" stroke="#ffeaaa" stroke-width="6" fill="none" stroke-linecap="round"/>'+
+                    '<g fill="#ff655d" stroke="#f84650" stroke-width="4"><circle cx="92" cy="131" r="16"/><circle cx="115" cy="157" r="19"/></g><g class="rc-zoom" stroke="#50893c" fill="#bee866" stroke-width="3"><path d="M146 181q39-2 48-56q-19 28-55 33z"/></g></g>',
+                water:()=>'<defs><clipPath id="rc-drop"><path d="M130 12C112 42 43 105 49 146C53 252 207 252 211 146C217 105 148 42 130 12Z"/></clipPath></defs>'+
+                    '<g clip-path="url(#rc-drop)"><rect x="30" y="10" width="206" height="224" fill="#bceefa"/>'+
+                    times(3,i=>'<path d="M0 '+(106+29*i)+' '+times(4,()=>'q25 -18 50 0t50 0 ')+'v160H0Z" class="rc-wave" style="animation-duration:'+(3.2-i*.6)+'s" fill="'+['#60cfef','#3584ee','#4b48e4'][i]+'"/>')+'</g>'+
+                    '<path d="M73 134Q77 106 103 82" stroke="#fff" opacity=".8" fill="none" stroke-linecap="round" stroke-width="9"/>'+smile,
+                sleep:()=>ring+'<g class="rc-bob"><path d="M169 28A95 95 0 1 0 220 156Q146 176 132 117Q117 63 169 28Z" fill="#ffea9a"/><path d="M61 118q10 10 20 0m13 0q10 10 20 0m-34 18q8 8 16 0" fill="none" stroke="#3b206b" stroke-width="5" stroke-linecap="round"/></g>'+
+                    star(175,88,1.65,'#ffc5ea')+star(207,61,.65,'#feffcf',.7)+star(199,119,.8,'#d5ccff',1.1),
+                steps:()=>'<path d="M35 185C-16 77 292 187 212 44Q177 3 57 56" fill="none" stroke="#e6ffa9" stroke-width="5" stroke-linecap="round" class="rc-path" pathLength="1"/>'+
+                    '<g class="rc-bob">'+times(2,i=>'<g transform="translate('+(i?156:89)+' '+(i?54:93)+') rotate('+(i?12:-17)+')"><path d="M-18 65Q-49 -4 0 -14Q42 -15 21 65Z" fill="'+(i?'#ddff95':'#ffe8fc')+'"/><path d="M-17 75H19Q22 117 1 117Q-20 117 -17 75" fill="#a5e9ee"/><path d="M-15 16H15M-12 30H12M-8 44H8" fill="none" stroke="#16625a" stroke-width="5" stroke-linecap="round"/></g>')+'</g>',
+                goals:()=>'<g class="rc-bob">'+times(15,i=>{
+                    const d=days[i],x=23+i%5*44,y=53+Math.floor(i/5)*44;
+                    return '<rect x="'+x+'" y="'+y+'" width="38" height="38" rx="12" fill="'+(d?.hasData?'var(--pop)':'#ffffff22')+'"/>'+
+                        (d?.hasData?'<path d="M'+(x+10)+' '+(y+19)+'l7 7 12-14" pathLength="1" class="rc-path" style="animation-delay:'+i*.08+'s;animation-duration:.65s" stroke="#362048" stroke-width="4" fill="none" stroke-linecap="round"/>':'');
+                })+'</g>',
+                end:()=>ring+'<g class="rc-zoom"><g class="rc-spin">'+times(14,i=>'<path transform="rotate('+i*360/14+' 130 118)" d="M117 64L130 17L143 64Z" fill="#ffd88c"/>')+'</g><circle cx="130" cy="118" r="56" fill="var(--pop)"/>'+smile+'</g>'
+            };
+            return '<svg viewBox="0 0 260 238" aria-hidden="true">'+art[mode]()+star(35,38,.78,'white',.3)+star(218,192,1,'#ffd8ec',.8)+star(229,37,.5,'var(--pop)',1.2)+star(40,208,.43,'white',.5)+'</svg>';
+        }
+        let recapChoice='',recapCycle='',recapSession=null;
+        function renderRecapCard(origin,today) {
+            const current=shiftDay(origin,Math.floor(daysBetween(origin,today)/15)*15);
+            const latest=shiftDay(current,-15);
+            const complete=latest>=origin;
+            const notice=byId('rc-ready');
+            notice.hidden=!complete || state.recapRead===latest;
+            notice.onclick=()=>{byId('rc-periods').value=latest;chooseRecap();showRecap();};
+            if (recapCycle!==current || !recapChoice || recapChoice<origin || recapChoice>current) {
+                recapChoice=complete?latest:current;
+                recapCycle=current;
+            }
+            const menu=byId('rc-periods');
+            byId('rc-library').hidden=!complete;
+            if (menu.dataset.origin!==origin || menu.dataset.current!==current) {
+                menu.replaceChildren();
+                for (let start=current;start>=origin;start=shiftDay(start,-15)) {
+                    menu.add(new Option(start===current?'Adelanto actual':rangeLabel(start,shiftDay(start,14)),start));
+                }
+                menu.dataset.origin=origin;
+                menu.dataset.current=current;
+            }
+            menu.value=recapChoice;
+            chooseRecap();
+        }
+        function chooseRecap() {
+            const menu=byId('rc-periods');
+            if (menu.value) recapChoice=menu.value;
+            const active=recapChoice===recapCycle;
+            byId('recap-label').textContent=active?'DÍA '+(daysBetween(recapChoice,getTodayKey())+1)+' DE 15':'15 DÍAS CONTIGO';
+            byId('recap-period').textContent=active?'Se completa el '+dateTag(shiftDay(recapChoice,15)):rangeLabel(recapChoice,shiftDay(recapChoice,14));
+            byId('recap-cta').textContent=active?'Ver adelanto →':'Ver mi historia →';
+        }
+        function storyData(start,today) {
+            const n=Math.min(15,daysBetween(start,today)+1);
+            const days=Array.from({length:n},(_,i)=>dayData(shiftDay(start,i)));
+            const recorded=days.filter(d=>d.hasData).length;
+            const meals=days.flatMap(d=>d.foods);
+            const water=days.reduce((s,d)=>s+d.ml,0);
+            const nights=days.filter(d=>d.hours>0);
+            const rest=nights.reduce((s,d)=>s+d.hours,0);
+            const walks=days.filter(d=>d.steps!=null);
+            const steps=walks.reduce((s,d)=>s+d.steps,0);
+            const goals=days.flatMap(d=>d.done);
+            const hits=new Map();
+            for (const g of goals) hits.set(g.title,(hits.get(g.title)||0)+1);
+            const best=[...hits].sort((a,b)=>b[1]-a[1])[0];
+            const maxStep=walks.slice().sort((a,b)=>b.steps-a.steps)[0];
+            const mealDays=days.filter(d=>d.foods.length).length;
+            const wet=days.filter(d=>d.ml>0).length;
+            const foodWins=goals.filter(g=>Object.hasOwn(mealGoals,g.id)).length;
+            const count=(num,s,p)=>num+' '+(num===1?s:p);
+            const daysText=num=>count(num,'día','días');
+            let streak=0,longest=0;
+            for (const d of days) {streak=d.hasData?streak+1:0;longest=Math.max(longest,streak);}
+            const colors=[
+                ['#301675','#974cec','#6313dd','#dfff90'],
+                ['#741137','#ff673f','#ce2668','#ffeb9a'],
+                ['#082985','#036ecf','#4521ba','#acffea'],
+                ['#191441','#6045bc','#76277e','#ffe998'],
+                ['#054244','#097e75','#136e49','#e0ffa4'],
+                ['#501782','#af3d9a','#4c28c5','#fed6ff'],
+                ['#2a114c','#9627c1','#a53169','#ffed89']
+            ];
+            const slides=[
+                ['hello',start===recapCycle?'Adelanto · Día '+n+' de 15':'Tus 15 días','', 'July, este es tu Wrapped',recorded?'Tus pequeñas decisiones dejaron huella en '+daysText(recorded)+'. Mira lo que fuiste construyendo.':'Aquí empieza tu historia. Prueba registrar una comida o un vaso de agua y vuelve a verla.'],
+                ['meals','En tu mesa',meals.length?String(meals.length):'—',meals.length===1?'comida registrada':meals.length?'comidas registradas':'Tu diario de comidas',meals.length?'Anotaste lo que comiste en '+daysText(mealDays)+'. '+(foodWins?'También marcaste '+count(foodWins,'meta de alimentación','metas de alimentación')+'.':'Cada plato que registras es una pista para conocerte mejor.'):'Cuéntale al Coach qué comiste o mándale una foto para empezar.'],
+                ['water','Gota a gota',water?(water>=1000?prettyNumber(water/1000)+' L':water+' ml'):'—',water?'de agua en tu diario':'Un sorbito a la vez',water?'Anotaste agua en '+daysText(wet)+'. Tu promedio en esos días fue de '+localNumber(water/wet)+' ml.':'Todavía no hay registros de agua en esta edición. Puedes añadir incluso medio vaso.'],
+                ['sleep','En modo descanso',nights.length?Math.floor(Math.round(rest*60/nights.length)/60)+' h '+String(Math.round(rest*60/nights.length)%60).padStart(2,'0')+' min':'—',nights.length?'de sueño en promedio':'Tu propio ritmo',nights.length?'El cálculo incluye '+daysText(nights.length)+' con sueño registrado. Los días en blanco quedan fuera.':'Cuando le cuentes al Coach cuánto dormiste, aquí aparecerá el promedio de tus noches.'],
+                ['steps','A tu paso',walks.length?localNumber(steps):'—',walks.length?'pasos registrados':'Tu camino empieza aquí',walks.length?'Sumaste los pasos de '+daysText(walks.length)+'. '+(maxStep.steps>0?'El '+dateTag(maxStep.key)+' registraste '+localNumber(maxStep.steps)+' pasos, tu mayor total.':''):'Puedes pasar tus pasos desde Salud. En Progreso abre «Mis pasos» para ver cómo hacerlo.'],
+                ['goals','Tu constancia',recorded+' / '+n,'días con registros',longest?'Tu racha más larga fue de '+daysText(longest)+'. '+(best?'Tu meta más repetida fue «'+best[0]+'», '+count(best[1],'vez','veces')+'.':'Cada casilla iluminada representa un día con datos.'):'Esta cuadrícula se irá llenando con los días que registres en tu diario.'],
+                ['end',start===recapCycle?'En construcción':'Edición completa','',goals.length?'Lo hiciste a tu manera':'Tu historia continúa',goals.length?'Marcaste '+count(goals.length,'meta','metas')+' en esta edición. ¿Qué hábito te gustaría repetir?':start===recapCycle?'Vuelve el '+dateTag(shiftDay(start,15))+' para ver tus 15 días completos.':'Cada quincena abre una nueva historia. Guarda tus próximas metas en el diario.']
+            ];
+            return {days,colors,slides};
+        }
+
+        function showRecap() {
+            const dialog=byId('recap-dialog'), today=getTodayKey();
+            if (dialog.open || !recapChoice) return;
+            const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const story=storyData(recapChoice,today);
+            recapSession={...story,pos:0,paused:reduced,elapsed:0,previous:0,raf:0,overflow:document.body.style.overflow};
+            byId('rc-dates').textContent=rangeLabel(recapChoice,story.days.at(-1).key);
+            byId('rc-tracks').innerHTML=times(story.slides.length,()=>'<span><i></i></span>');
+            document.body.style.overflow='hidden';
+            dialog.showModal();
+            displayRecap();
+            if (recapChoice!==recapCycle && (!state.recapRead || recapChoice>state.recapRead)) markRead('recapRead',recapChoice);
+        }
+        function stopRecap() {
+            if (!recapSession) return;
+            cancelAnimationFrame(recapSession.raf);
+            document.body.style.overflow=recapSession.overflow;
+            recapSession=null;
+            byId('rc-stage').replaceChildren();
+        }
+        function closeRecap() {
+            byId('recap-dialog').close();
+            stopRecap();
+        }
+        function paintRecap() {
+            const s=recapSession;
+            const f=s.elapsed/s.duration;
+            byId('rc-tracks').querySelectorAll('i').forEach((el,i)=>{
+                el.style.transform='scaleX('+(s.pos===s.slides.length-1 || i<s.pos?1:i===s.pos?f:0)+')';
+            });
+        }
+        function runRecap(now) {
+            const s=recapSession;
+            if (!s || s.paused || document.hidden || s.pos===s.slides.length-1) return;
+            if (s.previous) s.elapsed+=Math.max(0,now-s.previous);
+            s.previous=now;
+            if (s.elapsed>=s.duration) return moveRecap(1);
+            paintRecap();
+            s.raf=requestAnimationFrame(runRecap);
+        }
+        function pauseRecap(force) {
+            const s=recapSession;
+            if (!s) return;
+            s.paused=force??!s.paused;
+            s.previous=0;
+            cancelAnimationFrame(s.raf);
+            byId('rc-shell').classList.toggle('is-paused',s.paused);
+            byId('rc-pause').setAttribute('aria-label',s.paused?'Reproducir':'Pausar');
+            byId('rc-pause').textContent=s.paused?'▶':'Ⅱ';
+            if (!s.paused) s.raf=requestAnimationFrame(runRecap);
+        }
+        function moveRecap(delta) {
+            const s=recapSession;
+            if (!s) return;
+            s.pos=Math.max(0,(s.pos+delta)%s.slides.length);
+            displayRecap();
+        }
+        function displayRecap() {
+            const s=recapSession;
+            const [mode,tag,stat,title,body]=s.slides[s.pos];
+            s.elapsed=0;
+            s.duration=Math.max(7600,body.length*62);
+            const stage=byId('rc-stage');
+            ['--bg','--halo','--glow','--pop'].forEach((k,i)=>byId('rc-shell').style.setProperty(k,s.colors[s.pos][i]));
+            const confetti=mode==='end'?'<div class="rc-sparkle" aria-hidden="true">'+times(33,i=>'<i style="left:'+(i*31%100)+'%;background:'+['#ffa5e5','#ffed89','#94eaea'][i%3]+';animation-delay:-'+(i*.34)+'s;animation-duration:'+(3+i%4)+'s"></i>')+'</div>':'';
+            stage.innerHTML=confetti+'<article class="rc-slide"><div class="rc-art">'+recapArt(mode,s.days)+'</div><div class="rc-tag"></div>'+
+                (stat?'<div class="rc-stat"></div>':'')+'<h2 id="rc-title"></h2><p></p></article>';
+            stage.querySelector('.rc-tag').textContent=tag;
+            if (stat) stage.querySelector('.rc-stat').textContent=stat;
+            byId('rc-title').textContent=title;
+            stage.querySelector('p').textContent=body;
+            stage.scrollTop=0;
+            byId('rc-index').textContent=(s.pos+1)+' / '+s.slides.length;
+            byId('rc-back').disabled=s.pos===0;
+            byId('rc-next').textContent=mode==='end'?'Repetir ↻':'Siguiente →';
+            paintRecap();
+            pauseRecap(s.paused || stage.scrollHeight>stage.clientHeight+3);
+        }
+        function bindRecap() {
+            byId('rc-petals').innerHTML=petals(14);
+            byId('recap-dialog').addEventListener('close',()=>{if (!byId('recap-dialog').open) stopRecap();});
+            document.addEventListener('keydown',e=>{
+                if (!recapSession || !['ArrowRight','ArrowLeft'].includes(e.key)) return;
+                e.preventDefault(); moveRecap(e.key==='ArrowRight'?1:-1);
+            });
+            document.addEventListener('visibilitychange',()=>{if (document.hidden) pauseRecap(true);});
+            const stage=byId('rc-stage');
+            let start=null;
+            stage.addEventListener('touchstart',e=>{start=e.touches.length===1?e.touches[0]:null;},{passive:true});
+            stage.addEventListener('touchend',e=>{
+                if (!start) return;
+                const dx=e.changedTouches[0].clientX-start.clientX;
+                const dy=e.changedTouches[0].clientY-start.clientY;
+                start=null;
+                if (Math.abs(dx)>48 && Math.abs(dx)>Math.abs(dy)*1.5) moveRecap(dx<0?1:-1);
+            },{passive:true});
+            byId('steps-link').value=location.origin+location.pathname+'#pasos=';
+            byId('steps-total').addEventListener('input',()=>{forgetStepLink();stepDraft=true;});
+            window.addEventListener('hashchange',()=>reviewStepLink(takeStepHash()));
+        }
+
+        function editSteps(day) {
+            byId('steps-day').value=day;
+            fillSteps();
+            byId('steps-card').scrollIntoView({block:'center'});
+            byId('steps-total').focus({preventScroll:true});
+        }
+        window.onload=()=>{
+            bindRecap();
+            initUI();
+            const link=firstStepHash?{hash:firstStepHash}:recentStepLink();
+            if (link) reviewStepLink(link.hash,link.until);
+        };
     </script>
 </body>
 </html>
