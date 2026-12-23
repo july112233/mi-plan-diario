@@ -191,6 +191,106 @@
         #steps-day {appearance:none}
         @media(max-width:360px) { #weekly-metrics button {font-size:9.5px} #rc-library:not([hidden]) {flex-wrap:wrap} }
         @media (max-width:360px) { #rc-library:not([hidden]) {display:grid;grid-template-columns:minmax(0,1fr);gap:4px} #rc-periods {width:100%} }
+        #water-glasses {gap:4px}
+        .glass-drop {display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;height:52px;border:1px solid #d8eefb;border-radius:12px;color:#51829f;background:linear-gradient(0deg,#8dd7ff var(--amount),#f1f9ff var(--amount));min-width:0}
+        .glass-drop b {font-size:clamp(9px,2.6vw,11px);letter-spacing:-.03em}
+        .glass-drop.recorded {color:#09496e;border-color:#7dc9f2}
+        .glass-drop svg {width:17px;height:21px}
+        #glass-ml {touch-action:auto;user-select:text;-webkit-user-select:text}
+        #modal-water-glass {overflow:auto;touch-action:pan-y;gap:14px}
+        #interactive-glass {touch-action:none;height:clamp(136px,35dvh,256px)}
+        .ice-launch,.ice-badge,.ice-nav,.ice-tools,.ice-line,.ice-sizes,.ice-front,.ice-code,.ice-search,#ice-notice:not([hidden]) {display:flex;align-items:center;gap:10px}
+        .ice-launch {width:100%;background:linear-gradient(115deg,#e6f8f3,#f6fffd 59%,#e2f5ee);padding:14px 16px;border:1px solid #c4e8df;border-radius:22px;color:#154f48;box-shadow:0 3px 12px #18274a05}
+        .ice-badge {justify-content:center;width:42px;height:42px;color:white;background:#217769;border-radius:15px}
+        body:has(#fridge[open]){overflow:hidden}
+        #fridge {padding:0;border:0;width:min(100vw,480px);max-width:100vw;height:100vh;height:100dvh;max-height:100dvh;background:#f7fbfa;color:#16342f;margin:auto;overflow:hidden;font-size:14px;line-height:1.4}
+        #fridge[open]{display:flex;flex-direction:column}
+        #fridge [hidden]{display:none!important}
+        #fridge::backdrop{background:#091e2db0;backdrop-filter:blur(7px)}
+        #fridge button {font-weight:750;touch-action:manipulation}
+        #fridge button:active,.ice-launch:active {transform:scale(.97)}
+        #fridge button:disabled,#ice-fields:disabled {opacity:.6}
+        #fridge :focus-visible {outline:2px solid #218274;outline-offset:2px}
+        .ice-nav {padding:calc(12px + env(safe-area-inset-top)) 16px 12px;justify-content:space-between;flex:none}
+        .ice-nav h2 {font-size:21px;font-weight:850;letter-spacing:-.7px;flex:1}
+        .ice-nav button {border-radius:15px;min-height:42px}
+        #ice-close {padding:10px;background:#e4f1ee;width:42px}
+        .ice-nav svg {width:20px;height:20px}
+        #fridge .ice-dark {color:white;background:#165e53;padding:0 14px}
+        #ice-scroll {overflow:auto;overscroll-behavior:contain;flex:1;min-height:0;padding:4px 16px calc(24px + env(safe-area-inset-bottom))}
+        #ice-notice {margin:0 16px 10px;padding:12px 13px;background:#d6f5e9;border-radius:15px;font-size:13px;justify-content:space-between;font-weight:650;overflow-wrap:anywhere}
+        #ice-notice button {text-decoration:underline;padding:6px;flex-shrink:0}
+        #ice-notice.warn {color:#8a311c;background:#ffebdc}
+        #fridge input:not([type=file]),#fridge select,.ice-search {background:#fff;border:1px solid #d8e4e1;font-size:16px;border-radius:14px;padding:10px;min-width:0;width:100%;height:46px;color:#152d32;font-weight:500;display:block}
+        #fridge select {-webkit-appearance:menulist;appearance:auto}
+        #fridge .ice-tools select {flex:0 0 37%;padding:7px;font-weight:700}
+        #fridge .ice-search {display:flex;gap:6px;min-width:0}
+        #fridge #ice-search {padding:0;height:34px;border:none;flex:1}
+        .ice-search svg {width:18px;color:#5d8379}
+        .ice-box {margin:14px 0;border:6px solid #e3e8ea;border-radius:28px;overflow:hidden;isolation:isolate;background:linear-gradient(90deg,#a3afb632,#fbfeff 7%,transparent 8% 92%,#fafcff 93%,#bdc6c948),radial-gradient(ellipse at 50% 25%,#fff,#e7efef 88%);box-shadow:inset 0 0 20px #87959e57,inset 0 12px 18px #83979b45,0 2px 0 #c7d2d1,0 10px 16px #173e510f}
+        .ice-light {height:10px;width:48%;margin:4px auto 0;border-radius:50%;background:white;box-shadow:0 2px 9px 6px white,0 9px 28px 16px #fff}
+        .ice-stickers {display:flex;align-items:center;justify-content:space-around;margin:0 6%;height:68px;color:#e47452;font-size:17px;filter:drop-shadow(0 2px 1px #18332d29);user-select:none}
+        .ice-stickers b {display:grid;place-items:center;background:#b7e0f2;width:38px;height:44px;font-size:21px;border:2px solid white;border-radius:50%;outline:2px solid #c95839;transform:rotate(-19deg)}
+        .ice-stickers b:last-child {background:#fff3a8;outline-color:#57947a;transform:rotate(19deg) translateY(7px);height:34px}
+        .ice-stickers span {transform:translateY(-6px) rotate(16deg);-webkit-text-stroke:1px #fff8}
+        .ice-stickers span:nth-child(2n) {color:#397bb7;transform:translateY(13px) rotate(-12deg)}
+        .ice-stickers span:nth-child(3n) {color:#efa71d;font-size:21px}
+        .ice-stickers span:nth-child(5) {color:#ef78a4;font-size:32px;transform:translateY(3px) rotate(12deg)}
+        .ice-stickers span:nth-child(7) {color:#399a56}
+        .ice-row {position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:4px;min-height:139px;padding:14px 10px 18px;background:linear-gradient(180deg,transparent 48%,#70828c0c 76%,#85919636 82%,transparent 84%)}
+        .ice-row:before {content:'';position:absolute;bottom:5px;left:0;right:0;height:30px;transform:perspective(90px) rotateX(36deg);background:repeating-linear-gradient(90deg,#ccd4d8 0,#fff 2px 6px,#aab8c0 8px,transparent 9px 17px),linear-gradient(#edf2f3,#c1cacd);border-top:3px solid #fff}
+        .ice-row:after {content:'';position:absolute;bottom:0;left:0;right:0;height:11px;background:linear-gradient(white 12%,#e8eef0 55%,#b1bdc2);box-shadow:0 5px 9px #2739412e}
+        .ice-product {position:relative;text-align:center;z-index:1;min-width:0}
+        .ice-show {width:100%;display:block}
+        .ice-art {display:grid;place-items:end center;height:84px;position:relative}
+        .ice-art:before {content:'';position:absolute;bottom:0;width:72%;left:14%;background:#172a313d;border-radius:50%;height:8px;filter:blur(3px);z-index:-1}
+        .ice-art img,.ice-art svg {max-width:96%;height:82px;object-fit:contain;mix-blend-mode:multiply}
+        .ice-art img {border-radius:11px}
+        .ice-show strong,.ice-show small {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+        .ice-show strong {font-size:12px;padding:4px 0 0}
+        .ice-show small {font-size:11px;font-weight:700;color:#365754;background:#fffc;border-radius:8px;padding:3px}
+        .ice-log {background:#156a59;position:absolute;top:48px;right:0;height:35px;width:35px;color:white;border-radius:50%;font-size:21px;line-height:1;box-shadow:0 2px 4px #1c342b2b;border:2px solid white}
+        .ice-log:after{content:'';position:absolute;inset:-5px}
+        .ice-empty {grid-column:1/-1;text-align:center;z-index:1;align-self:center;font-size:13px;margin:6px auto 16px;background:#fffc;padding:18px;border:1px solid white;box-shadow:0 6px 10px #12302b10;max-width:86%;border-radius:19px}
+        .ice-empty b {display:block;font-size:16px;margin-bottom:4px}
+        .ice-empty button {margin:12px 0 0;border-radius:14px;min-height:42px}
+        .ice-drawers {display:flex;gap:5px;padding:11px 8px 7px}
+        .ice-drawers div {width:50%;height:54px;border:2px solid white;box-shadow:inset 0 4px 11px #99abaf52;background:#eff5f6bb;border-radius:5px 5px 15px 15px}
+        .ice-drawers div:before{content:'';display:block;width:56%;background:linear-gradient(#c5d2d5,white);height:7px;margin:5px auto;border-radius:0 0 8px 8px}
+        #ice-help{text-align:center;font-size:13px;font-weight:650}
+        #ice-home>small,#ice-edit small {display:block;color:#526967;font-size:12px;line-height:1.5;margin:10px 0}
+        #ice-home>small{text-align:center}
+        #ice-home a {text-decoration:underline}
+        #ice-edit label,#ice-detail label {display:block;font-size:12px;font-weight:750;flex:1;min-width:0;margin:10px 0 0}
+        #fridge label input,#fridge label select {margin-top:4px}
+        #fridge #ice-search {margin:0}
+        .ice-modes {display:grid;grid-template-columns:1fr 1fr;gap:9px}
+        .ice-modes>div,.ice-front {border-radius:17px;padding:12px;background:#e3f4ef}
+        .ice-modes>div+div {background:#ebe8f9;color:#4c408c}
+        .ice-modes b,.ice-front b {display:flex;align-items:center;gap:5px;font-size:13px}
+        .ice-modes svg {width:18px;flex:none}
+        #ice-label,#ice-scan,#ice-front {display:flex;gap:5px;}
+        #fridge .ice-file {position:relative;overflow:hidden;text-align:center;cursor:pointer;background:#fffe;border-radius:10px;padding:12px 0;margin:8px 0 0;flex:1}
+        #fridge .ice-file:focus-within {outline:2px solid currentColor}
+        .ice-file input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+        .ice-code button,.ice-sizes button {border:1px solid #cce1da;color:#1c6357;border-radius:13px;background:#e2f1ea;padding:11px 17px}
+        .ice-front {margin-top:14px;background:#edf2f2}
+        .ice-front>div+div {flex:1}
+        #ice-thumb {width:69px}
+        #ice-no-photo {font-size:12px;padding-top:6px;text-decoration:underline}
+        .ice-cta {display:block;width:100%;border-radius:16px;background:#e2f1ea;min-height:50px;margin:10px auto;font-size:15px}
+        #ice-detail {text-align:center;overflow-wrap:anywhere}
+        #ice-detail-photo {border-radius:22px;background:radial-gradient(white,#e1eceb);padding:20px;margin-bottom:12px}
+        #ice-detail-photo .ice-art,#ice-detail-photo img,#ice-detail-photo svg {height:155px}
+        #ice-name {font-size:22px;font-weight:800;letter-spacing:-.5px}
+        #ice-portion {color:#416055;margin:4px 0 12px}
+        .ice-sizes {margin:12px 0;gap:6px}
+        .ice-sizes button {flex:1}
+        #ice-sum {display:block;font-size:14px;margin:20px 0}
+        .ice-delete {color:#a83741;padding:15px}
+        @media(max-width:355px){#ice-scroll{padding-inline:10px}.ice-modes>div{padding:7px}.ice-modes b{font-size:11px}.ice-nav h2{font-size:18px}.ice-nav{gap:6px}.ice-row{padding-inline:4px}}
+        @media(min-width:550px) and (min-height:700px){#fridge {border-radius:28px;height:min(900px,95dvh)}}
+
     </style>
 </head>
 <body class="text-slate-800 antialiased selection:bg-lavender-100 selection:text-lavender-700">
@@ -211,6 +311,67 @@
             </div>
         </div>
     </dialog>
+    <dialog id="fridge" aria-labelledby="ice-title">
+        <header class="ice-nav">
+            <button id="ice-close" aria-label="Cerrar nevera" onclick="exitIce()"><i data-lucide="x"></i></button>
+            <h2 id="ice-title" class="font-display">Mi nevera</h2>
+            <button class="ice-dark" id="ice-plus" onclick="editPack()">+ Nuevo</button>
+        </header>
+        <div id="ice-notice" role="status" aria-live="polite" hidden><span></span><button hidden>Deshacer</button></div>
+        <div id="ice-scroll">
+            <section id="ice-home">
+                <div class="ice-tools">
+                    <label class="ice-search"><i data-lucide="search"></i><input aria-label="Buscar en mi nevera" id="ice-search" type="search" placeholder="Buscar producto" oninput="stockShelves()"></label>
+                    <select id="ice-meal" aria-label="Registrar como"><option>Desayuno</option><option>Almuerzo</option><option>Merienda</option><option>Cena</option></select>
+                </div>
+                <div class="ice-box">
+                    <div class="ice-light"></div>
+                    <div class="ice-stickers" aria-hidden="true">
+                       <b>🍌</b><span>★</span><span>✦</span><span>★</span><span>♥</span><span>✦</span><span>★</span><b>🍋</b>
+                    </div>
+                    <div id="ice-shelves"></div>
+                    <div class="ice-drawers" aria-hidden="true"><div></div><div></div></div>
+                </div>
+                <p id="ice-help"></p>
+                <small>Guardados en este navegador. Datos de <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts</a> (ODbL), etiquetas o edición manual.</small>
+            </section>
+            <section id="ice-detail" hidden>
+                <div id="ice-detail-photo"></div>
+                <h3 id="ice-name"></h3><p id="ice-portion"></p>
+                <div class="ice-line"><label>Comida<select id="ice-when" onchange="byId('ice-meal').value=this.value"></select></label>
+                <label>Porciones<input type="text" inputmode="decimal" id="ice-units" maxlength="6" oninput="calcPack()"></label></div>
+                <div class="ice-sizes"><button onclick="packSize(0.5)">½</button><button onclick="packSize(1)">1</button><button onclick="packSize(1.5)">1½</button><button onclick="packSize(2)">2</button></div>
+                <output id="ice-sum"></output>
+                <button id="ice-confirm" class="ice-dark ice-cta" onclick="logPack(ice.current,packQty())">Registrar hoy</button>
+                <button class="ice-cta" onclick="editPack(ice.current)">Editar producto</button>
+                <button class="ice-delete" onclick="removePack()">Quitar de mi nevera</button>
+            </section>
+            <form id="ice-edit" hidden>
+                <fieldset id="ice-fields">
+                    <div class="ice-modes">
+                        <div><b><i data-lucide="scan-barcode"></i>Código de barras</b><div id="ice-scan"></div></div>
+                        <div><b><i data-lucide="scan-text"></i>Tabla nutricional</b><div id="ice-label"></div></div>
+                    </div>
+                    <small>Para buscar se envía solo el número a Open Food Facts. Al leer la tabla, Gemini recibe esa foto. También puedes escribir los datos.</small>
+                    <div class="ice-code"><input name="code" inputmode="numeric" autocomplete="off" aria-label="Código de barras" placeholder="Número del código" maxlength="14"><button type="button" onclick="lookupPack()">Buscar</button></div>
+                    <div class="ice-front">
+                        <div id="ice-thumb"></div>
+                        <div><b>Foto del producto</b><div id="ice-front"></div><button id="ice-no-photo" type="button" onclick="setPackPhoto('')">Quitar foto</button></div>
+                    </div>
+                    <label>Producto<input required name="name" placeholder="Ej. Yogur de fresa" maxlength="85"></label>
+                    <label>Marca (opcional)<input name="brand" placeholder="Marca del empaque" maxlength="60"></label>
+                    <div class="ice-line"><label>Porción de referencia<input name="serving" placeholder="Ej. 1 vaso (150 g)" maxlength="70" required></label>
+                        <label>kcal por porción<input name="calories" placeholder="Ej. 120" inputmode="decimal" maxlength="8" required></label></div>
+                    <div class="ice-line"><label>Proteína (g)<input name="protein" inputmode="decimal" placeholder="—" maxlength="7"></label>
+                        <label>Carbos (g)<input name="carbs" inputmode="decimal" placeholder="—" maxlength="7"></label>
+                        <label>Grasas (g)<input name="fat" inputmode="decimal" placeholder="—" maxlength="7"></label></div>
+                    <small>Revisa que las kcal y los gramos sean de la misma columna. Si la etiqueta dice «por 100 g», escribe 100 g como porción. Los macros son opcionales.</small>
+                    <button type="submit" class="ice-dark ice-cta">Guardar en mi nevera</button>
+                </fieldset>
+            </form>
+        </div>
+    </dialog>
+
     <!-- App Shell Container (Mobile-first, centered on desktop) -->
     <div id="app" class="max-w-md mx-auto min-h-screen bg-[#F8F9FC] relative pb-28 shadow-2xl shadow-slate-200/60 flex flex-col">
 
@@ -306,10 +467,16 @@
                             </button>
                         </div>
                     </div>
-                    <!-- 8 Water Drops Visual (Tap any to open full-screen drag glass) -->
+                    <!-- Tomas de agua, una gota por registro -->
                     <div id="water-glasses" class="grid grid-cols-8 gap-1.5"></div>
-                    <p class="text-[10px] text-slate-400 mt-2 text-center">Toca cualquier vasito o el <strong>+</strong> para arrastrar con el dedo hasta donde lo llenaste 💧</p>
+                    <p class="text-[11px] text-slate-500 mt-2 text-center" id="water-guide"></p>
                 </div>
+
+                <button class="ice-launch" onclick="openFridge()">
+                    <span class="ice-badge"><i data-lucide="refrigerator"></i></span>
+                    <span class="grow text-left"><b class="block text-sm font-display font-extrabold">Mi nevera</b><span class="text-xs" id="ice-count">Guarda tus productos favoritos</span></span>
+                    <i data-lucide="scan-barcode" class="w-6 h-6"></i><i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
 
                 <!-- Meals Tracker Pills (Auto-checked by Coach) -->
                 <div class="grid grid-cols-3 gap-2">
@@ -897,7 +1064,7 @@
             <div class="w-full max-w-sm flex items-center justify-between">
                 <div>
                     <p class="text-[11px] font-bold uppercase tracking-wider text-sky-500">Vaso interactivo</p>
-                    <h3 class="font-display font-extrabold text-xl text-slate-900">Arrastra tu nivel 💧</h3>
+                    <h3 id="glass-title" class="font-display font-extrabold text-xl text-slate-900">Añadir agua</h3>
                 </div>
                 <button onclick="closeWaterGlassModal()" class="w-10 h-10 rounded-2xl bg-white shadow-card text-slate-500 flex items-center justify-center">
                     <i data-lucide="x" class="w-5 h-5"></i>
@@ -906,7 +1073,8 @@
 
             <div class="flex flex-col items-center gap-4 my-auto w-full">
                 <div class="text-center">
-                    <span id="glass-drag-ml" class="font-display text-5xl font-extrabold text-sky-600 tabular-nums">125</span>
+                    <span id="glass-drag-ml" hidden></span>
+                    <input id="glass-ml" type="number" inputmode="numeric" aria-label="Cantidad en ml" min="1" max="20000" oninput="updateGlassMl(Number(this.value),true)" class="font-display text-4xl font-extrabold text-sky-600 tabular-nums text-center rounded-2xl border border-sky-200 w-40 py-2">
                     <span class="font-display text-xl font-bold text-sky-400"> ml</span>
                     <p id="glass-drag-pct" class="text-xs font-bold text-slate-500 mt-1">50% de tu vaso (<span id="glass-cap-label">250</span> ml)</p>
                 </div>
@@ -925,12 +1093,13 @@
                         <div class="w-10 h-0.5 bg-slate-400 rounded-full"></div>
                     </div>
                 </div>
-                <p class="text-xs text-slate-500 font-medium">Desliza el dedo arriba o abajo sobre el vaso</p>
+                <p id="glass-tip" class="text-xs text-slate-500 font-medium"></p>
+                <button type="button" id="glass-delete" onclick="confirmWaterGlass(true)" hidden class="text-sm text-rose-700 py-2 font-bold">Eliminar esta toma</button>
             </div>
 
             <div class="w-full max-w-sm flex gap-3">
                 <button onclick="closeWaterGlassModal()" class="px-5 py-3.5 rounded-2xl bg-white text-slate-600 font-bold text-sm shadow-card">Cancelar</button>
-                <button onclick="confirmWaterGlass()" class="flex-1 py-3.5 rounded-2xl bg-sky-500 hover:bg-sky-600 active:scale-[0.98] text-white font-bold text-sm shadow-lg shadow-sky-200 transition">
+                <button id="glass-ok" onclick="confirmWaterGlass()" class="flex-1 py-3.5 rounded-2xl bg-sky-500 hover:bg-sky-600 active:scale-[0.98] text-white font-bold text-sm shadow-lg shadow-sky-200 transition">
                     Guardar agua
                 </button>
             </div>
@@ -972,6 +1141,7 @@
                 nutritionGoals: { calories: 1550, protein: 95, carbs: 165, fat: 52 },
                 nsvLogs: [],
                 foodLogs: [],
+                fridge: [],
                 sleepLogs: [],
                 sosWins: 0,
                 reminders: { water: '10:30', lunch: '13:00', night: '20:30' },
@@ -1000,6 +1170,7 @@
                 if (!parsed.dayPlans || typeof parsed.dayPlans!=='object' || Array.isArray(parsed.dayPlans)) parsed.dayPlans={};
                 if (!parsed.nsvLogs) parsed.nsvLogs = [];
                 if (!parsed.foodLogs) parsed.foodLogs = [];
+                if (!parsed.fridge) parsed.fridge=[];
                 if (!parsed.sleepLogs) parsed.sleepLogs = [];
                 if (typeof parsed.sosWins !== 'number') parsed.sosWins = 0;
                 if (typeof parsed.cupSizeMl !== 'number' || parsed.cupSizeMl < 50) parsed.cupSizeMl = 250;
@@ -1007,7 +1178,7 @@
                 if (!parsed.nutritionGoals) parsed.nutritionGoals = { calories: 1550, protein: 95, carbs: 165, fat: 52 };
                 if (!parsed.reminders) parsed.reminders = { water: '10:30', lunch: '13:00', night: '20:30' };
                 if (!parsed.chat || parsed.chat.length === 0) parsed.chat = createInitialState().chat;
-                if (![parsed.chat,parsed.goals,parsed.foodLogs,parsed.sleepLogs,parsed.nsvLogs].every(a=>Array.isArray(a) && a.every(v=>v && typeof v==='object')) ||
+                if (![parsed.chat,parsed.goals,parsed.fridge,parsed.foodLogs,parsed.sleepLogs,parsed.nsvLogs].every(a=>Array.isArray(a) && a.every(v=>v && typeof v==='object')) ||
                     typeof parsed.history!=='object' || Array.isArray(parsed.history)) throw Error();
                 return parsed;
             } catch {
@@ -1151,23 +1322,8 @@
             const mlEl = document.getElementById('water-ml-text');
             if (mlEl) mlEl.innerText = `${ml} ml`;
 
-            const wrap = document.getElementById('water-glasses');
-            if (wrap) {
-                wrap.innerHTML = '';
-                for (let i = 1; i <= 8; i++) {
-                    const filled = i <= count;
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.onclick = () => openWaterGlassModal();
-                    btn.className = `h-9 rounded-xl border flex items-center justify-center transition active:scale-90 ${
-                        filled
-                            ? 'bg-sky-500 border-sky-500 text-white shadow-sm shadow-sky-200'
-                            : 'bg-sky-50/70 border-sky-100 text-sky-300 hover:border-sky-300'
-                    }`;
-                    btn.innerHTML = `<i data-lucide="droplet" class="w-4 h-4 ${filled ? 'fill-white' : ''}"></i>`;
-                    wrap.appendChild(btn);
-                }
-            }
+            renderDrops(entry,cap);
+            showFridgeCount();
             renderMealPills();
             renderNutritionRings();
             renderTodayMealCards();
@@ -1264,14 +1420,15 @@
             todaysFoods.forEach(item => {
                 const card = document.createElement('div');
                 card.className = 'bg-white rounded-[20px] p-2.5 shadow-card border border-slate-100 flex items-center gap-3';
-                const thumb = item.imageDataUrl
-                    ? `<img src="${item.imageDataUrl}" alt="${escapeHtml(item.text)}" class="w-16 h-16 rounded-2xl object-cover flex-shrink-0 border border-slate-100" />`
+                const photo=productPhoto(item);
+                const thumb = photo
+                    ? `<img src="${photo}" alt="" class="w-16 h-16 rounded-2xl object-cover flex-shrink-0 border border-slate-100" />`
                     : `<div class="w-16 h-16 rounded-2xl bg-slate-50 flex items-center justify-center text-2xl flex-shrink-0 border border-slate-100">${item.category === 'gustico' ? '🍔' : '🍽️'}</div>`;
                 const macrosLine = (item.protein || item.carbs || item.fat)
                     ? `<div class="flex items-center gap-2.5 text-[11px] font-semibold text-slate-500 mt-1">
-                        <span>🍗 ${item.protein || 0}g</span>
-                        <span>🌾 ${item.carbs || 0}g</span>
-                        <span>🥑 ${item.fat || 0}g</span>
+                        <span>🍗 ${item.protein ?? '—'}g</span>
+                        <span>🌾 ${item.carbs ?? '—'}g</span>
+                        <span>🥑 ${item.fat ?? '—'}g</span>
                        </div>`
                     : '';
                 card.innerHTML = `
@@ -1281,7 +1438,7 @@
                             <p class="text-sm font-bold text-slate-800 truncate">${escapeHtml(item.text)}</p>
                             <span class="text-[10px] font-semibold text-slate-400 flex-shrink-0">${item.timeLabel || ''}</span>
                         </div>
-                        <p class="text-xs font-extrabold text-orange-500 mt-0.5">${item.calories ? '🔥 ~'+item.calories+' kcal' : 'Sin estimación todavía'}</p>
+                        <p class="text-xs font-extrabold text-orange-500 mt-0.5">${item.calories!=null ? (item.productId?'🔥 ':'🔥 ~')+item.calories+' kcal' : 'Sin estimación todavía'}</p>
                         ${macrosLine}
                     </div>
                 `;
@@ -1455,19 +1612,20 @@
             }
             if (day.foods.length) {
                 const group=add('div','','space-y-2');
-                const estimates=day.foods.filter(f=>Number(f.calories)>0);
+                const estimates=day.foods.filter(f=>Number(f.calories)>0 || f.productId && f.calories===0);
                 const total=Math.round(estimates.reduce((sum,f)=>sum+Number(f.calories),0));
                 const suffix=estimates.length?' · ~'+total+' kcal'+(estimates.length<day.foods.length?' (parcial)':''):'';
                 add('p','Comidas'+suffix,label,group);
                 for (const f of day.foods) {
                     const row=add('div','','flex items-center gap-2.5',group);
-                    if (/^data:image\/(?:png|jpeg|webp);base64,/i.test(f.imageDataUrl||'')) {
+                    const photo=productPhoto(f);
+                    if (photo) {
                         const img=add('img','','w-12 h-12 object-cover rounded-xl shrink-0',row);
                         img.alt='Foto de '+(f.meal||'comida');
-                        img.src=f.imageDataUrl;
+                        img.src=photo;
                     }
                     const detail=add('div','','min-w-0',row);
-                    add('p',(f.meal||'Comida')+(Number(f.calories)>0?' · ~'+Math.round(f.calories)+' kcal':''),'font-semibold text-xs',detail);
+                    add('p',(f.meal||'Comida')+(Number(f.calories)>0 || f.productId && f.calories===0?(f.productId?' · ':' · ~')+Math.round(f.calories)+' kcal':''),'font-semibold text-xs',detail);
                     add('p',f.text,line,detail);
                 }
             }
@@ -1865,9 +2023,38 @@
             window.lucide?.createIcons();
         }
 
-        function setWater(entry,ml,cap) {
-            entry.waterMl=Math.max(0,Math.round(ml));
+        // Las tomas son independientes. Los datos antiguos solo contienen un total.
+        function waterPortions(entry,cap) {
+            const total=entry.waterMl ?? (entry.water||0)*cap;
+            const list=entry.drinks;
+            if (Array.isArray(list) && list.every(d=>Number.isInteger(d.ml)&&d.ml>0&&d.cap>0) &&
+                list.reduce((s,d)=>s+d.ml,0)===total) return list;
+            return total>0?[{ml:total,cap,source:'total'}]:[];
+        }
+        function writeDrinks(entry,items,cap) {
+            entry.drinks=items;
+            entry.waterMl=items.reduce((s,d)=>s+d.ml,0);
             entry.water=Math.min(8,Math.floor(entry.waterMl/cap));
+        }
+        function addDrink(entry,ml,cap,source='vaso',replace=false) {
+            const items=replace?[]:waterPortions(entry,cap);
+            writeDrinks(entry,[...items,{ml,cap,source}],cap);
+        }
+        function renderDrops(entry,cap) {
+            const list=waterPortions(entry,cap), wrap=byId('water-glasses');
+            wrap.replaceChildren();
+            for (let i=0;i<Math.max(8,list.length);i++) {
+                const d=list[i],btn=document.createElement('button');
+                btn.type='button';
+                btn.className='glass-drop';
+                btn.setAttribute('aria-label',d?'Editar toma '+(i+1)+' de '+d.ml+' ml':'Añadir agua');
+                btn.onclick=()=>openWaterGlassModal(d?i:null);
+                btn.style.setProperty('--amount',(d?Math.min(100,100*d.ml/d.cap):0)+'%');
+                btn.innerHTML='<svg viewBox="0 0 30 36" aria-hidden="true"><path d="M15 2C12 10 3 15 3 22a12 12 0 0 0 24 0C27 15 18 10 15 2Z" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8 22q0 5 5 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><b>'+(d?d.ml:'+')+'</b>';
+                if(d) btn.classList.add('recorded');
+                wrap.appendChild(btn);
+            }
+            byId('water-guide').textContent=list.length?'Cada gota muestra los ml de una toma. Tócala para corregirla. Usa + para añadir agua.':'Toca una gota o + para registrar la cantidad que tomaste.';
         }
 
         function changeToday(edit) {
@@ -1890,54 +2077,74 @@
         }
         function updateWater(delta) {
             const cap=state.cupSizeMl;
-            return changeToday((e,ml)=>setWater(e,ml+delta*cap,cap));
+            if (delta>0) return changeToday(e=>addDrink(e,cap,cap));
+            const list=waterPortions(getTodayEntry(),cap);
+            if (!list.length) return showToast('💧','Aún no tienes tomas de agua hoy.');
+            if (list.at(-1).source==='total') return openWaterGlassModal(list.length-1);
+            return changeToday(e=>writeDrinks(e,list.slice(0,-1),cap));
         }
         function saveCupSize() {
-            const input=document.getElementById('rem-cup-ml');
-            const val=Number(input.value);
+            const input=byId('rem-cup-ml'),val=Number(input.value),oldCap=state.cupSizeMl;
             if (!Number.isInteger(val) || val<50 || val>1500) {
-                input.value=state.cupSizeMl;
+                input.value=oldCap;
                 return showToast('⚠️','Elige una medida entre 50 y 1500 ml.');
             }
-            if (changeToday((e,ml)=>{state.cupSizeMl=val;setWater(e,ml,val);})) {
-                showToast('🥛', 'Medida de vaso · '+val+' ml');
-            } else input.value=state.cupSizeMl;
+            if (changeToday(e=>{const list=waterPortions(e,oldCap);state.cupSizeMl=val;writeDrinks(e,list,val);})) {
+                showToast('🥛','Los próximos vasos serán de '+val+' ml.');
+            } else input.value=oldCap;
         }
 
-        /* Interactive Water Glass Drag Logic */
-        let currentGlassPct = 50;
-        let isDraggingGlass = false;
-
-        function openWaterGlassModal() {
-            const m = document.getElementById('modal-water-glass');
-            m.classList.remove('hidden');
-            m.classList.add('flex');
-            currentGlassPct = 100;
-            updateGlassVisual(currentGlassPct);
-            window.lucide?.createIcons();
+        let glassDraft=null, isDraggingGlass=false;
+        function openWaterGlassModal(index=null) {
+            const list=waterPortions(getTodayEntry(),state.cupSizeMl);
+            const d=index==null?null:list[index];
+            if (index!=null && !d) return renderWater();
+            glassDraft={index,day:getTodayKey(),cap:d?.cap||state.cupSizeMl,previous:JSON.stringify(list)};
+            const m=byId('modal-water-glass');
+            m.classList.remove('hidden');m.classList.add('flex');
+            byId('glass-title').textContent=d?(d.source==='total'?'Editar total previo':'Editar toma '+(index+1)):'Añadir agua';
+            byId('glass-ok').textContent=d?'Guardar cambios':'Guardar agua';
+            byId('glass-delete').hidden=!d;
+            byId('glass-tip').textContent=d?.source==='total'?'Este registro conserva un total sin desglose.':'Arrastra el nivel o escribe los ml exactos.';
+            updateGlassMl(d?.ml??glassDraft.cap);
         }
-
         function closeWaterGlassModal() {
-            const m = document.getElementById('modal-water-glass');
-            m.classList.add('hidden');
-            m.classList.remove('flex');
+            glassDraft=null;isDraggingGlass=false;
+            const m=byId('modal-water-glass');m.classList.add('hidden');m.classList.remove('flex');
         }
-
+        function updateGlassMl(ml,typed=false) {
+            if (!glassDraft) return;
+            const cap=glassDraft.cap,fill=Math.max(0,Math.min(100,100*ml/cap));
+            if (!typed) byId('glass-ml').value=ml;
+            byId('glass-drag-ml').textContent=ml;
+            byId('interactive-glass-fill').style.height=fill+'%';
+            byId('glass-drag-pct').textContent=prettyNumber(ml/cap*100)+' % de un vaso de '+cap+' ml';
+        }
         function updateGlassVisual(pct) {
-            currentGlassPct = Math.max(5, Math.min(100, Math.round(pct)));
-            const cap = state.cupSizeMl || 250;
-            const ml = Math.round((currentGlassPct / 100) * cap);
-            document.getElementById('interactive-glass-fill').style.height = `${currentGlassPct}%`;
-            document.getElementById('glass-drag-ml').innerText = ml;
-            document.getElementById('glass-drag-pct').innerHTML = `${currentGlassPct}% de tu vaso (<span id="glass-cap-label">${cap}</span> ml)`;
+            if (!glassDraft) return;
+            const cap=glassDraft.cap;
+            updateGlassMl(Math.max(1,Math.min(cap,Math.round(pct/100*cap))));
         }
-
-        function confirmWaterGlass() {
-            const cap=state.cupSizeMl;
-            const addedMl=Math.round(currentGlassPct/100*cap);
-            if (!changeToday((e,ml)=>setWater(e,ml+addedMl,cap))) return;
+        function confirmWaterGlass(remove=false) {
+            if (!glassDraft) return;
+            const {index,day,cap,previous}=glassDraft, ml=Number(byId('glass-ml').value);
+            if (!remove && !(Number.isInteger(ml)&&ml>0&&ml<=20000)) {
+                byId('glass-tip').textContent='Escribe una cantidad válida en ml enteros.';return;
+            }
+            const list=waterPortions(getTodayEntry(),state.cupSizeMl);
+            if (day!==getTodayKey() || previous!==JSON.stringify(list)) {
+                closeWaterGlassModal();return showToast('💧','Cambió el registro. Vuelve a abrir la gota.');
+            }
+            const next=list.slice();
+            if (remove && index!=null) next.splice(index,1);
+            else if (index!=null) next[index]={...list[index],ml};
+            else next.push({ml,cap,source:'vaso'});
+            if (!changeToday(e=>writeDrinks(e,next,state.cupSizeMl))) {
+                byId('glass-tip').textContent='No se guardó. Revisa el espacio o vuelve a abrir el diario.';
+                return;
+            }
             closeWaterGlassModal();
-            showToast('💧','+'+addedMl+' ml agregados');
+            showToast('💧',remove?'Toma eliminada.':index!=null?'Toma corregida · '+ml+' ml':'+'+ml+' ml registrados');
         }
 
         function bindGlassDragEvents() {
@@ -2290,7 +2497,7 @@
                     const n=valueOfAmount(m[1])+(m[3]?0.5:0);
                     const ml=Math.round(n*(m[2].startsWith('v') ? planOn(key).cup : m[2].startsWith('l') ? 1000 : 1));
                     if (ml>0 && ml<=20000) {
-                        ops.push({kind:'water',day:key,ml,set:/\bllevo\b|\ben total\b/.test(s)});
+                        ops.push({kind:'water',day:key,ml,glasses:m[2].startsWith('v'),set:/\bllevo\b|\ben total\b/.test(s)});
                         spans.push([m.index,m.index+m[0].length]);
                     }
                 }
@@ -2360,8 +2567,9 @@
                 if (!history[k]) history[k]={before:JSON.stringify(e)};
                 if (op.kind==='water') {
                     const cap=planOn(k).cup;
-                    const ml=e.waterMl ?? (e.water||0)*cap;
-                    setWater(e,op.set ? op.ml : ml+op.ml,cap);
+                    if (op.glasses && !op.set && op.ml>cap && op.ml<=20*cap) {
+                        for(let left=op.ml;left>0;left-=cap) addDrink(e,Math.min(left,cap),cap,'coach');
+                    } else addDrink(e,op.ml,cap,op.set?'total':'coach',op.set);
                     labels.push('Agua'+when+' · '+(op.set?'Total ':'+')+op.ml+' ml');
                 }
                 if (op.kind==='sleep') {
@@ -2831,7 +3039,7 @@ ${nsvSummary}`;
         function markSOSSuccess() {
             if (!changeToday((e,ml)=>{
                 state.sosWins=(state.sosWins||0)+1;
-                setWater(e,ml+state.cupSizeMl,state.cupSizeMl);
+                addDrink(e,state.cupSizeMl,state.cupSizeMl,'sos');
             })) return;
             closeSOSModal();
             resetSOSTimer();
@@ -3262,7 +3470,329 @@ ${nsvSummary}`;
             byId('steps-card').scrollIntoView({block:'center'});
             byId('steps-total').focus({preventScroll:true});
         }
+        // Favoritos locales. El diario conserva las cantidades originales aunque edites la ficha.
+        const ice={current:null,view:'home',photo:'',job:0,justAdded:null,source:''};
+        const packNutrients=['calories','protein','carbs','fat'];
+        const packField=k=>byId('ice-edit').elements.namedItem(k);
+        const packFind=id=>state.fridge.find(x=>x.id===id);
+        function safePackImage(data) {
+            return typeof data==='string' && /^data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/]+=*$/i.test(data)?data:'';
+        }
+        function productPhoto(f) {
+            return safePackImage(f.imageDataUrl || (f.productId && packFind(f.productId)?.image));
+        }
+        function showFridgeCount() {
+            const n=state.fridge.length;
+            byId('ice-count').textContent=n?n+(n===1?' favorito':' favoritos')+' · Registrar una porción':'Escanea y guarda tus favoritos';
+        }
+        function packArt(p) {
+            const img=safePackImage(p?.image);
+            const hue=['#c44b45','#157568','#3071ad','#9560ac','#cd7d28'][(p?.name?.charCodeAt(0)||1)%5];
+            const letter=escapeHtml((p?.name||'♡').slice(0,1).toUpperCase());
+            return '<div class="ice-art">'+(img?'<img src="'+img+'" alt="">':
+                '<svg viewBox="0 0 68 94" aria-hidden="true"><rect x="7" y="13" width="54" height="78" rx="11" fill="'+hue+'"/><rect width="50" height="12" x="9" y="5" rx="4" fill="#173c42"/><rect x="7" y="30" width="54" height="42" fill="#fff5db"/><rect x="12" y="18" width="5" height="65" rx="2" fill="#fff" opacity=".32"/><path d="M54 19V80" stroke="#0002" stroke-width="7" stroke-linecap="round"/><text x="34" y="60" font-size="26" text-anchor="middle" font-weight="800" fill="'+hue+'">'+letter+'</text></svg>')+'</div>';
+        }
+        function iceNote(msg='',warn=false,undo=null) {
+            const box=byId('ice-notice'),button=box.querySelector('button');
+            box.hidden=!msg;box.classList.toggle('warn',warn);
+            box.querySelector('span').textContent=msg;
+            button.hidden=!undo;button.onclick=undo;
+        }
+        function iceSave(edit) {
+            if (writeTurn(edit)) return true;
+            iceNote('No se pudo guardar. Revisa el espacio del navegador o si abriste el diario en otra pestaña.',true);
+            return false;
+        }
+        function icePage(view,id=null) {
+            ++ice.job;
+            ice.view=view;ice.current=id;
+            byId('ice-fields').disabled=false;
+            iceNote();
+            for(const v of ['home','detail','edit']) byId('ice-'+v).hidden=view!==v;
+            byId('ice-title').textContent=view==='home'?'Mi nevera':view==='detail'?'Mi porción':id?'Editar producto':'Nuevo producto';
+            byId('ice-plus').hidden=view!=='home';
+            byId('ice-close').setAttribute('aria-label',view==='home'?'Cerrar nevera':'Volver a la nevera');
+            byId('ice-close').innerHTML='<i data-lucide="'+(view==='home'?'x':'arrow-left')+'"></i>';
+            window.lucide?.createIcons();
+            byId('ice-scroll').scrollTop=0;
+            if (view==='home') stockShelves();
+        }
+        function openFridge() {
+            const hour=Number(new Date().toLocaleString('en-US',{hour:'2-digit',hourCycle:'h23',timeZone:'America/Bogota'}));
+            byId('ice-meal').value=hour<11?'Desayuno':hour<15?'Almuerzo':hour<18?'Merienda':'Cena';
+            byId('ice-search').value='';
+            icePage('home');
+            byId('fridge').showModal();
+        }
+        function exitIce() {
+            if (ice.view==='home') byId('fridge').close();
+            else icePage('home');
+        }
+        function stockShelves() {
+            const shelves=byId('ice-shelves'),query=stripAccents(byId('ice-search').value);
+            const list=state.fridge.filter(p=>stripAccents([p.name,p.brand,p.code].join(' ')).includes(query));
+            shelves.replaceChildren();
+            for(let i=0;i<Math.max(3,Math.ceil(list.length/3));i++){
+                const shelf=document.createElement('div');
+                shelf.className='ice-row';
+                shelves.appendChild(shelf);
+                if(!list.length && !i) {
+                    shelf.innerHTML='<div class="ice-empty"><b>'+(query?'Sin coincidencias':'Tu primera repisa')+'</b>'+
+                        (query?'Prueba con la marca o el código.':'Guarda una foto y su porción para registrar tu comida con un toque.')+
+                        '<br><button class="ice-dark" onclick="editPack()">+ Añadir producto</button></div>';
+                }
+                for(const p of list.slice(i*3,i*3+3)) {
+                    const tile=document.createElement('div');
+                    tile.className='ice-product';
+                    tile.innerHTML='<button class="ice-show">'+packArt(p)+'<strong>'+escapeHtml(p.name)+'</strong><small>'+
+                        prettyNumber(p.calories)+' kcal</small></button><button class="ice-log">+</button>';
+                    const [details,add]=tile.querySelectorAll('button');
+                    details.setAttribute('aria-label','Ver '+p.name+' · '+p.serving);
+                    details.onclick=()=>viewPack(p.id);
+                    add.setAttribute('aria-label','Registrar una porción de '+p.name);
+                    add.onclick=()=>logPack(p.id,1);
+                    shelf.appendChild(tile);
+                }
+            }
+            byId('ice-help').textContent=list.length?'Pulsa + para registrar una porción. Toca la foto para ajustar la cantidad.':'';
+        }
+        function viewPack(id) {
+            const p=packFind(id);
+            if(!p) return icePage('home');
+            icePage('detail',id);
+            byId('ice-when').value=byId('ice-meal').value;
+            byId('ice-detail-photo').innerHTML=packArt(p);
+            byId('ice-name').textContent=[p.name,p.brand].filter(Boolean).join(' · ');
+            byId('ice-portion').textContent='1 porción = '+p.serving+' · '+prettyNumber(p.calories)+' kcal';
+            packSize(1);
+        }
+        function parsePack(s) {
+            const n=s.trim().replace(',','.');
+            return /^(?:\d+|\d*\.\d+)$/.test(n)?Number(n):NaN;
+        }
+        function packSize(q){byId('ice-units').value=prettyNumber(q);calcPack();}
+        function packQty(){return parsePack(byId('ice-units').value);}
+        function packAmounts(p,q) {
+            const values={};
+            for (const k of packNutrients) values[k]=p[k]==null?null:Math.round(p[k]*q*100)/100;
+            return values;
+        }
+        function calcPack(){
+            const q=packQty(),ok=q>=0.01 && q<=100 && q===Math.round(q*100)/100;
+            byId('ice-confirm').disabled=!ok;
+            if(!ok){byId('ice-sum').textContent='Escribe una cantidad de porciones válida.';return;}
+            const v=packAmounts(packFind(ice.current),q);
+            byId('ice-sum').textContent=packNutrients.map((k,i)=>v[k]!=null?prettyNumber(v[k])+[' kcal',' g de proteína',' g de carbos',' g de grasa'][i]:'').filter(Boolean).join(' · ');
+        }
+        function logPack(id,q){
+            const p=packFind(id);
+            if(!p || !(q>=0.01 && q<=100 && q===Math.round(q*100)/100)) return;
+            if(ice.justAdded===id) return;
+            const k=getTodayKey(),turnId=coachId(), meal=byId('ice-meal').value;
+            const row={dateKey:k,dateLabel:dateTag(k),turnId,productId:id,portions:q,meal,category:'comida',
+                text:p.name+' · '+prettyNumber(q)+' × '+p.serving,...packAmounts(p,q),
+                timeLabel:new Date().toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit',timeZone:'America/Bogota'})};
+            if(!iceSave(()=>state.foodLogs.push(row))) return;
+            ice.justAdded=id;
+            clearTimeout(ice.timer);ice.timer=setTimeout(()=>ice.justAdded=null,1000);
+            if(ice.view!=='home') icePage('home');
+            iceNote(meal+' · '+row.text+' · '+prettyNumber(row.calories)+' kcal',false,()=>{
+                if (iceSave(()=>{state.foodLogs=state.foodLogs.filter(f=>f.turnId!==turnId);})) {
+                    ice.justAdded=null;iceNote('Se quitó esta porción del diario.');
+                }
+            });
+        }
+        function removePack(){
+            const id=ice.current;
+            if(!id || !confirm('¿Quitar este producto de la nevera? Se conservarán las comidas y sus valores.')) return;
+            if(iceSave(()=>{state.fridge=state.fridge.filter(p=>p.id!==id);})) icePage('home');
+        }
+        function setPackPhoto(data) {
+            ice.photo=safePackImage(data);
+            byId('ice-thumb').innerHTML=packArt({image:ice.photo,name:packField('name').value});
+            byId('ice-no-photo').hidden=!ice.photo;
+        }
+        function editPack(id=null){
+            const p=packFind(id)||{};
+            icePage('edit',id);
+            byId('ice-edit').reset();
+            for(const k of ['name','code','brand','serving',...packNutrients]) packField(k).value=p[k]??'';
+            ice.source=p.source||'manual';
+            setPackPhoto(p.image);
+        }
+        function savePack(ev){
+            ev.preventDefault();
+            if (byId('ice-fields').disabled) return;
+            const p={id:ice.current||coachId(),image:ice.photo,source:ice.source};
+            for(const k of ['name','brand','code','serving']) p[k]=packField(k).value.trim();
+            if(!p.name || !p.serving) return iceNote('Faltan el nombre y el tamaño de la porción.',true);
+            if(p.code && !validPackCode(p.code)) return iceNote('Revisa el código de barras o déjalo en blanco.',true);
+            if (p.code && state.fridge.some(r=>r.id!==p.id && samePackCode(r.code,p.code))) return iceNote('Ya tienes ese código. Busca el producto en tu nevera para editarlo.',true);
+            for (const k of packNutrients) {
+                const v=packField(k).value.trim();
+                if (!v && k!=='calories') {p[k]=null;continue;}
+                const n=parsePack(v);
+                if(!(n>=0 && n<=100000)) return iceNote('Revisa las kcal y los gramos. Solo escribe números.',true);
+                p[k]=n;
+            }
+            if (!iceSave(()=>{
+                const index=state.fridge.findIndex(r=>r.id===p.id);
+                if(index<0) state.fridge.unshift(p);else state.fridge[index]=p;
+            })) return;
+            byId('ice-search').value='';
+            icePage('home');
+            iceNote(p.name+' ya está en tu nevera. Toca + cuando lo comas.');
+        }
+        function validPackCode(code) {
+            return /^(?:\d{8}|\d{12,14})$/.test(code) && [...code].reverse().reduce((sum,d,i)=>sum+Number(d)*(i%2?3:1),0)%10===0;
+        }
+        const samePackCode=(a,b)=>a && b && a.padStart(14,'0')===b.padStart(14,'0');
+        function loadPackReader() {
+            if(window.ZXing) return Promise.resolve(window.ZXing);
+            if(ice.reader) return ice.reader;
+            ice.reader=new Promise((resolve,reject)=>{
+                const script=document.createElement('script');
+                script.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
+                script.crossOrigin='anonymous';
+                script.integrity='sha384-BzBxP10ZE72aitqj5UMmUsbKFliP/DZqA8Wq+BNNhlIJDGoEd1tpkMYXOg9+n6sB';
+                const stop=()=>{
+                    clearTimeout(timer);ice.reader=null;script.remove();
+                    reject(Error('El lector no se cargó. Puedes escribir el número del código.'));
+                };
+                const timer=setTimeout(stop,6000);
+                script.onerror=stop;
+                script.onload=()=>{clearTimeout(timer);if(window.ZXing)resolve(window.ZXing);else stop();};
+                document.head.appendChild(script);
+            });
+            return ice.reader;
+        }
+        async function decodePack(canvas) {
+            if (window.BarcodeDetector) try {
+                const detector=new BarcodeDetector({formats:['ean_13','ean_8','upc_a']});
+                const result=(await detector.detect(canvas)).find(x=>validPackCode(x.rawValue));
+                if(result) return result.rawValue;
+            }catch{}
+            const z=await loadPackReader(), reader=new z.MultiFormatReader();
+            const hints=new Map([[z.DecodeHintType.POSSIBLE_FORMATS,[z.BarcodeFormat.EAN_13,z.BarcodeFormat.EAN_8,z.BarcodeFormat.UPC_A]],[z.DecodeHintType.TRY_HARDER,true]]);
+            for(let rotation=0;rotation<2;rotation++){
+                if(rotation){
+                    const angle=document.createElement('canvas');
+                    angle.width=canvas.height;angle.height=canvas.width;
+                    const ctx=angle.getContext('2d');
+                    ctx.translate(angle.width,0);ctx.rotate(Math.PI/2);ctx.drawImage(canvas,0,0);canvas=angle;
+                }
+                try{
+                    const src=new z.HTMLCanvasElementLuminanceSource(canvas);
+                    const text=reader.decode(new z.BinaryBitmap(new z.HybridBinarizer(src)),hints).getText();
+                    if (validPackCode(text)) return text;
+                }catch{}
+            }
+            throw Error('No pude leer las barras. Toma la foto de frente, con luz y espacio a los lados, o escribe el número.');
+        }
+        async function packCanvas(blob,size) {
+            const src=URL.createObjectURL(blob);
+            try {
+                const img=new Image();img.src=src;await img.decode();
+                const factor=Math.min(1,size/Math.max(img.naturalWidth,img.naturalHeight));
+                const c=document.createElement('canvas');
+                c.width=Math.max(1,Math.round(img.naturalWidth*factor));
+                c.height=Math.max(1,Math.round(img.naturalHeight*factor));
+                const ctx=c.getContext('2d');
+                ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);
+                return c;
+            } catch {throw Error('No pude abrir esa imagen. Prueba con un JPG o una captura de pantalla.');}
+            finally {URL.revokeObjectURL(src);}
+        }
+        async function packRequest(path,body) {
+            const control=new AbortController(),timer=setTimeout(()=>control.abort(),8500);
+            let data;
+            try {
+                const r=await fetch('https://coach-july.dearme-july.workers.dev/'+path,{
+                    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:control.signal
+                });
+                data=await r.json();
+            }catch{throw Error('La consulta no respondió. Puedes completar la ficha a mano.');}
+            finally{clearTimeout(timer);}
+            if(!data?.product) throw Error(data?.error?.message||'Revisa la etiqueta o escribe los datos.');
+            return data.product;
+        }
+        async function packThumbnail(url) {
+            if(!/^https:\/\/images\.openfoodfacts\.org\/images\/products\/[\w./-]+\.jpg$/.test(url)) return '';
+            const control=new AbortController(),timer=setTimeout(()=>control.abort(),2800);
+            try{
+                const r=await fetch(url,{signal:control.signal,referrerPolicy:'no-referrer',credentials:'omit',redirect:'error'});
+                if(!r.ok) return '';
+                return (await packCanvas(await r.blob(),240)).toDataURL('image/jpeg',0.82);
+            }catch{return '';}
+            finally{clearTimeout(timer);}
+        }
+        async function lookupPack(kind='code',file=null) {
+            if (byId('ice-fields').disabled) return;
+            const token=++ice.job;
+            byId('ice-fields').disabled=true;
+            iceNote(({label:'Leyendo la etiqueta…',front:'Preparando la foto…',scan:'Leyendo las barras…'})[kind]||'Buscando producto…');
+            try {
+                let data,photo='';
+                const canvas=file?await packCanvas(file,kind==='front'?240:kind==='scan'?1600:1300):null;
+                if(token!==ice.job) return;
+                if(kind==='front'){
+                    setPackPhoto(canvas.toDataURL('image/jpeg',.8));
+                    return iceNote('Foto lista. Se guardará con el producto.');
+                }
+                if(kind==='label'){
+                    data=await packRequest('etiqueta',{image:canvas.toDataURL('image/jpeg',.84).split(',')[1]});
+                } else {
+                    const code=kind==='scan'?await decodePack(canvas):packField('code').value.trim();
+                    if(token!==ice.job) return;
+                    if(!validPackCode(code)) throw Error('Revisa el código de barras. Usa los dígitos completos, sin espacios.');
+                    packField('code').value=code;
+                    const found=state.fridge.find(p=>samePackCode(p.code,code));
+                    if (found && found.id!==ice.current){
+                        viewPack(found.id);return iceNote('Ya lo tenías guardado. Elige tu porción.');
+                    }
+                    iceNote('Buscando en Open Food Facts…');
+                    data=await packRequest('producto',{code});
+                    if(token!==ice.job) return;
+                    if(data.image) photo=await packThumbnail(data.image);
+                }
+                if(token!==ice.job) return;
+                for(const k of ['name','brand','serving']){
+                    if(kind==='label' && k!=='serving' && packField(k).value.trim()) continue;
+                    const field=packField(k);
+                    field.value=typeof data[k]==='string'?data[k].trim().slice(0,field.maxLength):'';
+                }
+                for(const k of packNutrients){
+                    const n=data[k];packField(k).value=Number.isFinite(n)&&n>=0?prettyNumber(n):'';
+                }
+                if (photo) setPackPhoto(photo);
+                ice.source=kind==='label'?'etiqueta':'Open Food Facts';
+                iceNote(data.calories==null?'Encontré el producto. Faltan las kcal de la etiqueta.':'Revisa el nombre, la porción y las kcal antes de guardar.');
+            }catch(e){
+                if(token===ice.job) iceNote(e.message||'No pude leer el producto. Puedes escribir los datos.',true);
+            }finally{if(token===ice.job) byId('ice-fields').disabled=false;}
+        }
+        function bindFridge(){
+            byId('ice-when').innerHTML=byId('ice-meal').innerHTML;
+            byId('ice-edit').addEventListener('submit',savePack);
+            byId('fridge').addEventListener('cancel',ev=>{ev.preventDefault();exitIce();});
+            for(const [kind,name] of [['scan','código'],['label','etiqueta'],['front','producto']]){
+                for(const camera of [true,false]){
+                    const label=document.createElement('label'),input=document.createElement('input');
+                    label.className='ice-file';label.textContent=camera?'Cámara':'Galería';
+                    input.type='file';input.accept='image/*';
+                    if(camera) input.setAttribute('capture','environment');
+                    input.setAttribute('aria-label',label.textContent+' · '+name);
+                    input.onchange=()=>{
+                        const file=input.files?.[0];input.value='';
+                        if(file) lookupPack(kind,file);
+                    };
+                    label.appendChild(input);byId('ice-'+kind).appendChild(label);
+                }
+            }
+        }
+
         window.onload=()=>{
+            bindFridge();
             bindRecap();
             initUI();
             const link=firstStepHash?{hash:firstStepHash}:recentStepLink();
