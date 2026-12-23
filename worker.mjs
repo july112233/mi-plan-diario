@@ -1,6 +1,6 @@
 // Mi Plan Diario · Coach. Cloudflare Worker ES module. Único secreto: GEMINI_API_KEY.
 // El cliente actual usa POST / con el formato REST de Gemini. GET /health no usa cuota.
-const VERSION = 'coach-2026-12-23.1';
+const VERSION = 'coach-2026-12-23.2';
 const ORIGIN = 'https://dynamic-alpaca-4f134b.netlify.app';
 const API = 'https://generativelanguage.googleapis.com/v1beta/models';
 const DEADLINE_MS = 4900;
@@ -119,11 +119,12 @@ function buildPayload(input) {
   const system = input.systemInstruction?.parts ?? [];
   if (!Array.isArray(system) || system.length > 8) throw invalid();
   // No se reenvían herramientas, URLs, selección de modelo ni un esquema arbitrario.
-  return JSON.stringify({
+  const body = JSON.stringify({
     contents,
     systemInstruction: { parts: [...system.map(textPart), { text: CONTRACT }] },
     generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 768 }
   });
+  return { body, photo };
 }
 
 async function google(state, model, url, until, body) {
@@ -240,12 +241,16 @@ function modelError(err) {
     /model .{0,100}(?:not found|not supported|unavailable|does not support)|not supported (?:by|for) (?:this |the )?model/i.test(err.message));
 }
 
-async function generate(env, state, payload) {
+async function generate(env, state, { body, photo }) {
   const models = await selectModels(env, state);
+  // Si el primer modelo no responde, dejamos 1,8 s para otro. No repetir la
+  // carga de una foto por lentitud ni acortar el plazo si solo hay un modelo.
+  const split = !photo && models.length > 1 && remaining(state.until) >= 3900;
   for (let i = 0; i < 2; i++) {
     const model = models[i] || models[0];
     try {
-      const data = await google(state, model, API + '/' + model + ':generateContent', state.until, payload);
+      const until = split && i === 0 ? state.until - 1800 : state.until;
+      const data = await google(state, model, API + '/' + model + ':generateContent', until, body);
       return normalize(data, state.attempts.at(-1));
     } catch (err) {
       const missing = modelError(err);
@@ -261,9 +266,10 @@ async function generate(env, state, payload) {
           catalogs.delete(env);
         }
       }
-      if (i || (!missing && !transient) || (missing && models.length === 1)) throw err;
+      const slow = split && err.code === 'WORKER_TIMEOUT';
+      if (i || (!missing && !transient && !slow) || (missing && models.length === 1)) throw err;
       const pause = Math.max((err.entry?.retryAfterSeconds || 0) * 1000,
-        missing ? 0 : 150 + Math.floor(Math.random() * 120));
+        (missing || slow) ? 0 : 150 + Math.floor(Math.random() * 120));
       if (remaining(state.until) < pause + 1200) throw err;
       if (pause) await new Promise(resolve => setTimeout(resolve, pause));
       if (state.signal?.aborted || remaining(state.until) < 1000) throw err;
