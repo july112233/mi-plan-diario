@@ -289,20 +289,20 @@
                         </div>
                         <div>
                             <p class="font-display font-bold text-xs text-slate-900">Tu Coach IA</p>
-                            <p class="text-[10px] text-slate-400">Registra agua, comidas, sueño y metas solo</p>
+                            <p id="coach-summary" class="text-[11px] text-slate-500">Tu diario de hoy</p>
                         </div>
                     </div>
                     <button type="button" onclick="resetCoachChat()" class="text-[11px] font-bold text-slate-400 hover:text-coral-500 transition">Limpiar</button>
                 </div>
 
                 <!-- Chat Messages Area -->
-                <div id="chat-messages" class="flex-1 overflow-y-auto no-scrollbar space-y-3 py-1 px-0.5"></div>
+                <div id="chat-messages" aria-live="polite" class="flex-1 overflow-y-auto no-scrollbar space-y-3 py-1 px-0.5"></div>
 
                 <!-- Quick Prompts -->
                 <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5 flex-shrink-0">
                     <button type="button" onclick="sendQuickPrompt('Ya tomé 2 vasos de agua')" class="whitespace-nowrap px-3 py-1.5 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-600 hover:border-sky-300">+2 vasos agua</button>
-                    <button type="button" onclick="sendQuickPrompt('Hoy bajé el azúcar y tomé menos Milo')" class="whitespace-nowrap px-3 py-1.5 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-600 hover:border-mint-300">Menos azúcar</button>
-                    <button type="button" onclick="sendQuickPrompt('Me dormí a las 11:30 pm y me levanté a las 7 am')" class="whitespace-nowrap px-3 py-1.5 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-600 hover:border-lavender-300">Registrar sueño</button>
+                    <button type="button" onclick="sendQuickPrompt('Hoy bajé el azúcar')" class="whitespace-nowrap px-3 py-1.5 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-600 hover:border-mint-300">Menos azúcar</button>
+                    <button type="button" onclick="enterSleep()" class="whitespace-nowrap px-3 py-1.5 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-600 hover:border-lavender-300">Registrar sueño</button>
                 </div>
 
                 <!-- Pending Image Preview -->
@@ -319,7 +319,7 @@
                     <button type="button" onclick="document.getElementById('chat-photo-input').click()" title="Tomar o subir foto de comida" class="w-11 h-11 rounded-2xl bg-white border border-slate-200 hover:border-lavender-400 text-slate-600 hover:text-lavender-600 active:scale-95 flex items-center justify-center transition shadow-sm flex-shrink-0">
                         <i data-lucide="camera" class="w-4 h-4"></i>
                     </button>
-                    <input id="chat-input" type="text" placeholder="Cuéntame o manda foto de tu comida..." class="flex-1 bg-white border border-slate-200 focus:border-lavender-400 focus:ring-2 focus:ring-lavender-100 rounded-2xl px-4 py-3 text-sm outline-none transition shadow-sm" />
+                    <input id="chat-input" type="text" placeholder="Cuéntame o sube una foto" aria-label="Mensaje para tu Coach" style="font-size:16px" class="min-w-0 flex-1 bg-white border border-slate-200 focus:border-lavender-400 focus:ring-2 focus:ring-lavender-100 rounded-2xl px-4 py-3 text-sm outline-none transition shadow-sm" />
                     <button id="chat-send-btn" type="submit" class="w-11 h-11 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white flex items-center justify-center transition shadow-md flex-shrink-0">
                         <i data-lucide="send" class="w-4 h-4"></i>
                     </button>
@@ -765,11 +765,13 @@
             };
         }
 
+        let storageSnapshot = null, storageLocked = false;
         let state = loadState();
 
         function loadState() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
+                storageSnapshot = raw;
                 if (!raw) return createInitialState();
                 const parsed = JSON.parse(raw);
                 if (!parsed.goals) parsed.goals = JSON.parse(JSON.stringify(DEFAULT_GOALS));
@@ -783,17 +785,29 @@
                 if (!parsed.nutritionGoals) parsed.nutritionGoals = { calories: 1550, protein: 95, carbs: 165, fat: 52 };
                 if (!parsed.reminders) parsed.reminders = { water: '10:30', lunch: '13:00', night: '20:30' };
                 if (!parsed.chat || parsed.chat.length === 0) parsed.chat = createInitialState().chat;
+                if (![parsed.chat,parsed.goals,parsed.foodLogs,parsed.sleepLogs,parsed.nsvLogs].every(a=>Array.isArray(a) && a.every(v=>v && typeof v==='object')) ||
+                    typeof parsed.history!=='object' || Array.isArray(parsed.history)) throw Error();
                 return parsed;
-            } catch (e) {
+            } catch {
+                storageLocked = true;
                 return createInitialState();
             }
         }
 
         function saveState() {
             try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-            } catch (e) {
-                console.warn('No se pudo guardar en localStorage', e);
+                if (storageLocked || localStorage.getItem(STORAGE_KEY)!==storageSnapshot) {
+                    showToast('⚠️','No se guardó. Abre de nuevo la página para revisar el diario.');
+                    return false;
+                }
+                const next=JSON.stringify(state);
+                localStorage.setItem(STORAGE_KEY,next);
+                if (localStorage.getItem(STORAGE_KEY)!==next) throw Error();
+                storageSnapshot=next;
+                return true;
+            } catch {
+                showToast('⚠️','No se pudo guardar. Revisa el espacio disponible en Safari.');
+                return false;
             }
         }
 
@@ -858,7 +872,10 @@
             }
 
             const pctEl = document.getElementById('header-percent');
-            if (pctEl) pctEl.innerText = `${pct}%`;
+            if (pctEl) {
+                pctEl.innerText = pct+'%';
+                pctEl.title = 'Avance de metas y agua';
+            }
 
             const ring = document.getElementById('header-ring');
             if (ring) {
@@ -914,12 +931,19 @@
             renderMealPills();
             renderNutritionRings();
             renderTodayMealCards();
-            lucide.createIcons();
+            window.lucide?.createIcons();
         }
 
         function renderMealPills() {
             const todayKey = getTodayKey();
             const todaysFoods = (state.foodLogs || []).filter(f => f.dateKey === todayKey);
+            const summary=document.getElementById('coach-summary');
+            if (summary) {
+                const entry=state.history[todayKey];
+                const amount=entry?.waterMl ?? (entry?.water || 0)*state.cupSizeMl;
+                const count=todaysFoods.length;
+                summary.textContent='Hoy · '+count+(count===1?' comida':' comidas')+' · '+amount+' ml de agua';
+            }
             const hasMeal = (name) => todaysFoods.some(f => (f.meal || '').toLowerCase().includes(name));
 
             [
@@ -1017,7 +1041,7 @@
                             <p class="text-sm font-bold text-slate-800 truncate">${escapeHtml(item.text)}</p>
                             <span class="text-[10px] font-semibold text-slate-400 flex-shrink-0">${item.timeLabel || ''}</span>
                         </div>
-                        <p class="text-xs font-extrabold text-orange-500 mt-0.5">🔥 ${item.calories || 0} calorías</p>
+                        <p class="text-xs font-extrabold text-orange-500 mt-0.5">${item.calories ? '🔥 ~'+item.calories+' kcal' : 'Sin estimación todavía'}</p>
                         ${macrosLine}
                     </div>
                 `;
@@ -1055,11 +1079,12 @@
                 cell.className = `aspect-square rounded-xl flex flex-col items-center justify-center text-[11px] font-bold transition ${
                     isToday ? 'ring-2 ring-lavender-400 bg-lavender-50 text-lavender-700' : 'bg-slate-50 text-slate-600'
                 }`;
+                const hasRecords=state.foodLogs.some(r=>r.dateKey===key) || state.sleepLogs.some(r=>r.dateKey===key);
                 const dotColor = pct >= 80
                     ? 'bg-mint-500'
                     : pct >= 40
                         ? 'bg-sky-400'
-                        : pct > 0
+                        : pct > 0 || hasRecords
                             ? 'bg-coral-400'
                             : 'bg-transparent';
                 cell.innerHTML = `
@@ -1129,7 +1154,7 @@
                         <span class="text-lg flex-shrink-0">${isTreat ? '🍔' : '🍽️'}</span>
                         <div class="min-w-0">
                             <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(item.text)}</p>
-                            <p class="text-[10px] text-slate-400">${item.dateLabel}${item.meal ? ` · ${item.meal}` : ''}</p>
+                            <p class="text-[10px] text-slate-400">${escapeHtml(dateTag(item.dateKey))}${item.meal ? ' · '+escapeHtml(item.meal) : ''}</p>
                         </div>
                     </div>
                     <span class="text-[10px] font-bold px-2 py-0.5 rounded-full flex-shrink-0 ${
@@ -1158,7 +1183,7 @@
                     <div class="flex items-center gap-2.5 min-w-0">
                         <span class="text-lg flex-shrink-0">${goodSleep ? '🌙' : '😴'}</span>
                         <div class="min-w-0">
-                            <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(s.bedTime)} → ${escapeHtml(s.wakeTime)}</p>
+                            <p class="text-xs font-bold text-slate-800 truncate">${s.bedTime && s.wakeTime ? escapeHtml(s.bedTime)+' → '+escapeHtml(s.wakeTime) : 'Sueño registrado'}</p>
                             <p class="text-[10px] text-slate-400">${s.dateLabel} · Hora Colombia</p>
                         </div>
                     </div>
@@ -1171,14 +1196,18 @@
         }
 
         let activeTabName = 'hoy';
-        let isCoachThinking = false;
-        let coachThinkingText = 'Escribiendo...';
+        let photoReading = false, photoGeneration = 0;
+
 
         function renderChat() {
             const container = document.getElementById('chat-messages');
             if (!container) return;
             container.innerHTML = '';
-            state.chat.forEach(msg => {
+            state.chat.forEach((msg,i) => {
+                const waiting = msg.retry && pendingCoach.has(msg.turnId);
+                const displayed = waiting ? (msg.actionsTaken?.length ? 'Guardado en el diario. Analizando…' : 'Consultando al Coach…')
+                    : msg.retry && msg.actionsTaken?.length ? 'Guardado en el diario. El análisis de la IA está pendiente.'
+                    : msg.retry ? 'La IA no respondió. No se añadió ningún registro.' : msg.text;
                 const isUser = msg.role === 'user';
                 const wrap = document.createElement('div');
                 wrap.className = `flex flex-col ${isUser ? 'items-end' : 'items-start'} gap-1.5`;
@@ -1186,39 +1215,33 @@
                 const pillsHtml = (!isUser && Array.isArray(msg.actionsTaken) && msg.actionsTaken.length > 0)
                     ? `<div class="flex flex-wrap gap-1.5 max-w-[88%]">` +
                       msg.actionsTaken.map(label => `
-                        <span class="inline-flex items-center gap-1 text-[11px] font-bold bg-mint-50 text-mint-700 border border-mint-200 px-2.5 py-1 rounded-full shadow-xs">
+                        <span style="overflow-wrap:anywhere" class="inline-flex items-center gap-1 text-[11px] font-bold bg-mint-50 text-mint-700 border border-mint-200 px-2.5 py-1 rounded-full shadow-xs">
                             <i data-lucide="check-circle-2" class="w-3 h-3 text-mint-500"></i> ${escapeHtml(label)}
                         </span>
                       `).join('') +
                       `</div>`
                     : '';
 
-                const imgHtml = (isUser && msg.imageDataUrl)
-                    ? `<img src="${msg.imageDataUrl}" alt="Foto de comida" class="w-44 h-44 object-cover rounded-2xl border border-slate-200 shadow-xs mb-0.5" />`
+                const photo = isUser && turnPhoto(msg);
+                const imgHtml = photo
+                    ? `<img src="${escapeHtml(photo)}" alt="Foto de comida" class="w-44 h-44 object-cover rounded-2xl border border-slate-200 shadow-xs mb-0.5" />`
                     : '';
 
                 wrap.innerHTML = `
                     ${imgHtml}
-                    <div class="max-w-[84%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-sm ${
+                    <div style="overflow-wrap:anywhere" class="max-w-[84%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-sm ${
                         isUser
                             ? 'bg-slate-900 text-white rounded-br-md'
                             : 'bg-white text-slate-700 border border-slate-100 rounded-bl-md'
-                    }">${escapeHtml(msg.text).replace(/\n/g, '<br>')}</div>
+                    }">${escapeHtml(displayed).replace(/\n/g, '<br>')}</div>
                     ${pillsHtml}
                 `;
+                if (!isUser) messageTools(wrap,msg,i);
                 container.appendChild(wrap);
             });
 
-            if (isCoachThinking) {
-                const typing = document.createElement('div');
-                typing.id = 'coach-typing';
-                typing.className = 'flex items-start';
-                typing.innerHTML = `<div class="bg-white border border-slate-100 rounded-2xl rounded-bl-md px-3.5 py-2.5 text-xs text-slate-400 shadow-sm">${coachThinkingText}</div>`;
-                container.appendChild(typing);
-            }
-
             container.scrollTop = container.scrollHeight;
-            lucide.createIcons();
+            window.lucide?.createIcons();
         }
 
         function renderDailyGoals() {
@@ -1261,7 +1284,7 @@
                 `;
                 list.appendChild(row);
             });
-            lucide.createIcons();
+            window.lucide?.createIcons();
         }
 
         function renderManageGoals() {
@@ -1298,7 +1321,7 @@
             document.getElementById('rem-night').value = state.reminders.night || '20:30';
             const cupEl = document.getElementById('rem-cup-ml');
             if (cupEl) cupEl.value = state.cupSizeMl || 250;
-            lucide.createIcons();
+            window.lucide?.createIcons();
         }
 
         function renderProgreso() {
@@ -1353,7 +1376,7 @@
                     });
                 }
             }
-            lucide.createIcons();
+            window.lucide?.createIcons();
         }
 
         function saveProfile() {
@@ -1467,7 +1490,7 @@
             if (tabName === 'progreso') renderProgreso();
             if (tabName === 'metas') renderManageGoals();
             if (tabName === 'coach') renderChat();
-            lucide.createIcons();
+            window.lucide?.createIcons();
         }
 
         function updateWater(delta) {
@@ -1503,7 +1526,7 @@
             m.classList.add('flex');
             currentGlassPct = 100;
             updateGlassVisual(currentGlassPct);
-            lucide.createIcons();
+            window.lucide?.createIcons();
         }
 
         function closeWaterGlassModal() {
@@ -1690,49 +1713,74 @@
         }
 
         function confirmResetData() {
-            state = createInitialState();
-            saveState();
+            const prev=state;
+            state=createInitialState();
+            if (!saveState()) { state=prev; return; }
+            coachIssues.clear();
             closeResetModal();
             initUI();
             showToast('🔄', 'Datos reiniciados');
         }
 
         function resetCoachChat() {
-            state.chat = createInitialState().chat;
-            saveState();
-            renderChat();
+            if (!writeTurn(()=>{state.chat=createInitialState().chat;})) return;
+            coachIssues.clear();
             showToast('💬', 'Chat reiniciado');
         }
 
-        let pendingImageBase64 = null;
-        let pendingImageMime = 'image/jpeg';
         let pendingImageDataUrl = null;
 
-        function handleImageSelect(e) {
-            const file = e.target.files?.[0];
+        async function handleImageSelect(e) {
+            const file=e.target.files?.[0];
             if (!file) return;
-            pendingImageMime = file.type || 'image/jpeg';
-            const reader = new FileReader();
-            reader.onload = () => {
-                pendingImageDataUrl = reader.result;
-                pendingImageBase64 = reader.result.split(',')[1];
-                document.getElementById('chat-preview-img').src = pendingImageDataUrl;
-                const prev = document.getElementById('chat-image-preview');
-                prev.classList.remove('hidden');
-                prev.classList.add('flex');
-                lucide.createIcons();
-            };
-            reader.readAsDataURL(file);
+            clearPendingImage();
+            const generation=photoGeneration;
+            photoReading=true;
+            const src=URL.createObjectURL(file);
+            try {
+                const image=new Image();
+                image.src=src;
+                await image.decode();
+                if (generation!==photoGeneration) return;
+                const scale=Math.min(1,1050/Math.max(image.naturalWidth,image.naturalHeight));
+                const canvas=document.createElement('canvas');
+                canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+                canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+                canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+                const jpeg=canvas.toDataURL('image/jpeg',0.78);
+                if (!jpeg.startsWith('data:image/jpeg;base64,')) throw Error();
+                pendingImageDataUrl=jpeg;
+                document.getElementById('chat-preview-img').src=jpeg;
+                const prev=document.getElementById('chat-image-preview');
+                prev.classList.remove('hidden'); prev.classList.add('flex');
+            } catch {
+                if (generation===photoGeneration) showToast('📷','No pude leer la imagen. Prueba con otra foto.');
+            } finally {
+                if (generation===photoGeneration) photoReading=false;
+                URL.revokeObjectURL(src);
+            }
         }
 
         function clearPendingImage() {
-            pendingImageBase64 = null;
+            photoGeneration++;
+            photoReading=false;
             pendingImageDataUrl = null;
+            document.getElementById('chat-preview-img').removeAttribute('src');
             const input = document.getElementById('chat-photo-input');
             if (input) input.value = '';
             const prev = document.getElementById('chat-image-preview');
             prev.classList.add('hidden');
             prev.classList.remove('flex');
+        }
+
+        function enterSleep() {
+            const input=document.getElementById('chat-input');
+            if (!input.value.trim()) {
+                input.value='Dormí  horas';
+                input.focus();
+                input.setSelectionRange(6,6);
+            } else input.focus();
+            showToast('🌙','Escribe cuántas horas dormiste y toca enviar.');
         }
 
         function sendQuickPrompt(promptText) {
@@ -1741,183 +1789,452 @@
             handleChatSubmit(new Event('submit'));
         }
 
-        async function handleChatSubmit(e) {
-            if (e && e.preventDefault) e.preventDefault();
-            const input = document.getElementById('chat-input');
-            let text = input.value.trim();
-            const hasImage = Boolean(pendingImageBase64);
-            if (!text && !hasImage) return;
-            if (isCoachThinking) return;
-            if (!text && hasImage) text = 'Analiza esta foto de mi comida, dime un aproximado de calorías y regístrala.';
-
-            const imgToSend = hasImage ? { base64: pendingImageBase64, mimeType: pendingImageMime, dataUrl: pendingImageDataUrl } : null;
-            input.value = '';
-            clearPendingImage();
-
-            state.chat.push({ role: 'user', text, imageDataUrl: imgToSend ? imgToSend.dataUrl : null });
-            saveState();
-
-            isCoachThinking = true;
-            coachThinkingText = imgToSend ? 'Analizando foto...' : 'Escribiendo...';
-            renderChat();
-
-            const result = await askGeminiCoach(text, imgToSend);
-            isCoachThinking = false;
-
-            const actionsTaken = applyCoachActions(result.actions, imgToSend ? imgToSend.dataUrl : null);
-
-            state.chat.push({
-                role: 'assistant',
-                text: result.reply,
-                actionsTaken
-            });
-            saveState();
-            renderChat();
-
-            if (activeTabName !== 'coach') {
-                showToast('✨', 'Tu Coach ya te respondió');
+        // Diario del Coach. Un turno tiene un id estable y solo modifica sus filas.
+        const pendingCoach = new Set();
+        const coachIssues = new Map();
+        const stripAccents = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+        const mealNames = {desayuno:'Desayuno', almuerzo:'Almuerzo', cena:'Cena', merienda:'Merienda', comida:'Comida'};
+        const dayTitle = k => k === getTodayKey() ? 'hoy' : k === shiftDay(getTodayKey(),-1) ? 'ayer' : k;
+        function shiftDay(k, n) {
+            const d = new Date(k+'T12:00:00Z');
+            d.setUTCDate(d.getUTCDate()+n);
+            return d.toISOString().slice(0,10);
+        }
+        function dateTag(k) {
+            const date=new Date(k+'T12:00:00Z');
+            if (!Number.isFinite(date.getTime())) return 'Sin fecha';
+            return date.toLocaleDateString('es-CO',{day:'numeric',month:'short',timeZone:'America/Bogota'});
+        }
+        const coachId = () => crypto.randomUUID?.() || Date.now()+'-'+Math.random().toString(36).slice(2);
+        const numbers = {un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,medio:0.5,media:0.5};
+        const valueOfAmount = n => Object.hasOwn(numbers,n) ? numbers[n] : Number(n.replace(',','.'));
+        const dontSave = s => /\b(?:no (?:me |lo |quiero que |vayas a )?(?:anot|registr|guard|sum|agreg)|sin (?:registrar|guardar|anotar)|solo (?:pregunto|quiero saber))/.test(s);
+        const uncertain = s => /\b(?:no|nunca|tampoco|casi|tal vez|quizas|podria|deberia|si|voy a|quiero|manana(?! por)|pienso|planeo|pensaba|estoy pensando|en vez de|de pronto|probablemente|creo que|me equivoque|corrige|borra|quita|cambia|elimina|habria|dije que|dijo que|soñe|suena|ejemplo|anteayer|pasado|hace \d+ dias)\b/.test(s.replace(/\b(?:esta|en la|por la|de la) manana\b/g,''));
+        function mealIn(s) {
+            if (/\bdesayun(?:o|e|ar)\b/.test(s)) return 'Desayuno';
+            if (/\b(?:almuerzo|almorce|almorzar)\b/.test(s)) return 'Almuerzo';
+            if (/\b(?:cena|cene|cenar)\b/.test(s)) return 'Cena';
+            if (/\b(?:merienda|merende|merendar)\b/.test(s)) return 'Merienda';
+            return 'Comida';
+        }
+        function findMeals(day,meal) {
+            return state.foodLogs.filter(f => f.dateKey === day && (meal==='Comida' || stripAccents(f.meal).includes(stripAccents(meal))));
+        }
+        function storedAnswer(text,day) {
+            const s = stripAccents(text);
+            if (/\b(?:lo que|te cuento que|resulta que|es que|dije que|fue que) (?:comi|desayune|almorce|cene)\b/.test(s) && !/\b(?:registraste|anotaste|guardaste|muestrame)\b/.test(s)) return null;
+            if (!/\b(?:registraste|registrado|registrada|registradas|guardaste|guardado|guardada|anotaste|anotado|anotada|apuntaste|apuntado|agregaste|aparece|quedo registrado|quedo guardado|anotaste ya|hay registrado|cuant[oa]s? (?:vasos|agua|horas|comidas)|que (?:comi|desayune|almorce|cene|tengo registrado|llevo|he comido)|cuanto dormi|muestrame (?:mi|el|lo))\b/.test(s)) return null;
+            if (/\b(?:cuando|lunes|martes|miercoles|jueves|viernes|sabado|domingo|anteayer|manana|semana|mes)\b/.test(s)) return null;
+            const key = /\b(ayer|anoche)\b/.test(s) ? shiftDay(day,-1) : day;
+            const when = dayTitle(key);
+            if (/\b(agua|vasos?)\b/.test(s)) {
+                const e = state.history[key];
+                const ml = e?.waterMl ?? (e?.water || 0)*state.cupSizeMl;
+                return {text: ml ? 'Para '+when+' tienes '+ml+' ml de agua registrados.' : 'No encuentro agua registrada para '+when+'.'};
             }
+            if (/\b(dormi|sueno|dormir|horas)\b/.test(s)) {
+                const rows = state.sleepLogs.filter(r=>r.dateKey===key);
+                return {text: rows.length ? 'Sueño de '+when+': '+rows.map(r=>r.hours+' h').join(', ')+'.' : 'No encuentro horas de sueño para '+when+'.'};
+            }
+            if (/\b(metas?|habitos?)\b/.test(s)) {
+                const goals = state.goals.filter(g=>state.history[key]?.completedIds?.includes(g.id));
+                return {text: goals.length ? 'Metas cumplidas '+when+': '+goals.map(g=>g.title).join(', ')+'.' : 'No encuentro metas cumplidas para '+when+'.'};
+            }
+            if (!/\b(?:comida|comidas|comi|comido|desayun[eo]|almuerzo|almorce|cena|cene|merienda|merende|alimento|alimentos|plato|llevo|registrado|registraste|guardaste|anotaste)\b/.test(s)) return null;
+            const meal = mealIn(s);
+            const rows = findMeals(key,meal);
+            const label = meal==='Comida' ? 'comidas' : meal.toLowerCase();
+            if (rows.length) return {text:'Sí, está guardado.\n'+(meal==='Comida'?'Comidas':meal)+' de '+when+' · '+rows.map(f=>f.text+(f.calories?' (~'+f.calories+' kcal)':'')).join(' · ')+'.'};
+            return {text:'No encuentro '+label+' para '+when+' en este dispositivo. Puedes revisar el registro aquí.', recover:{day:key,meal}};
         }
 
-        function applyCoachActions(actions, imageDataUrl = null) {
-            if (!actions || typeof actions !== 'object') return [];
-            const taken = [];
-            const entry = getTodayEntry();
-            let changed = false;
-
-            // 1. Water intake updates
-            if (typeof actions.waterSet === 'number' && actions.waterSet >= 0) {
-                const newVal = Math.max(0, Math.min(8, Math.round(actions.waterSet)));
-                if (newVal !== entry.water) {
-                    entry.water = newVal;
-                    entry.waterMl = newVal * (state.cupSizeMl || 250);
-                    taken.push(`Registrado: ${newVal}/8 vasos de agua`);
-                    changed = true;
-                }
-            } else if (typeof actions.waterDelta === 'number' && actions.waterDelta !== 0) {
-                const delta = Math.round(actions.waterDelta);
-                const newVal = Math.max(0, Math.min(8, (entry.water || 0) + delta));
-                if (newVal !== entry.water) {
-                    entry.water = newVal;
-                    entry.waterMl = newVal * (state.cupSizeMl || 250);
-                    const sign = delta > 0 ? `+${delta}` : `${delta}`;
-                    taken.push(`Registrado: ${sign} vaso${Math.abs(delta) === 1 ? '' : 's'} de agua`);
-                    changed = true;
-                }
+        function sleepFrom(s) {
+            let m = s.match(/\b(?:dormi|he dormido) (?:unas? |por )?(\d+(?:[.,]\d+)?|[a-z]+)\s*(?:horas?|h)\b( y media)?/);
+            if (m) {
+                const hours = valueOfAmount(m[1]) + (m[2] ? 0.5 : 0);
+                if (hours>0 && hours<=24) return {hours,bedTime:'',wakeTime:''};
             }
+            m = s.match(/\b(?:dormi|acoste) (?:desde |de |a )?(?:las? )?(\d{1,2})(?::(\d\d))?\s*(am|pm)?\s*(?:y (?:me )?(?:levante|desperte) a|hasta|a) (?:las? )?(\d{1,2})(?::(\d\d))?\s*(am|pm)?\b/);
+            if (!m) return null;
+            function time(i) {
+                const h=+m[i], mins=+(m[i+1]||0), ap=m[i+2];
+                if (mins>59 || h>23 || (ap && (h<1 || h>12))) return NaN;
+                return 60*(ap ? h%12+(ap==='pm'?12:0) : h)+mins;
+            }
+            const a=time(1), b=time(4), hours=Math.round((b-a+1440)%1440/6)/10;
+            const str=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+            return hours>0 && hours<24 && (hours<=16 || m[3] || m[6]) ? {bedTime:str(a),wakeTime:str(b),hours} : null;
+        }
 
-            // 2. Check off matching daily goals
-            if (Array.isArray(actions.checkGoalIds) && actions.checkGoalIds.length > 0) {
-                actions.checkGoalIds.forEach(gid => {
-                    const goal = state.goals.find(g => g.id === gid && g.active);
-                    if (goal && !entry.completedIds.includes(gid)) {
-                        entry.completedIds.push(gid);
-                        taken.push(`Marcado: ${goal.title}`);
-                        changed = true;
+        function reportText(text) {
+            return text.replace(/^(?:s[ií](?=[,!])|ok(?:ay)?|bueno)[,!\s]+\s*(?=(?:hoy|ayer|anoche|ya|me |desayun[eé]|almorc[eé]|cen[eé]|com[ií]|tom[eé])\b)/i,'')
+                .replace(/\s*[,;]?\s*(?:no s[eé]|noc)?\s*(?:si quieres )?(?:luego |ahora |horita |ahorita )?(?:que )?te (?:mande|mando|env[ií]o) (?:una |la )?foto.*$/i,'')
+                .replace(/\s*(?:[.;]\s*|,\s*|\s+)(?:¿(?:cu[aá]nt|qu[eé]|c[oó]mo|me |lo |te |ya ).*)$/i,'')
+                .replace(/(?:,\s*|\s+)(?:y )?(?:por favor )?(?:reg[ií]stra(?:me)?lo|an[oó]talo|gu[aá]rdalo|reg[ií]stralo todo)[.!]?$/i,'');
+        }
+        function readReport(text,day) {
+            const ops=[];
+            let key=day;
+            // Separa relatos por día y ocasión, conservando los ingredientes juntos.
+            const pieces=reportText(text).normalize('NFC').replace(/[ \t]+/g,' ')
+                .split(/(?:[;\n!]+|[.](?=\s|$)|(?:,\s*|\s+(?:y|luego|despu[eé]s|adem[aá]s|pero)\s+)(?=(?:ayer|hoy|anoche|(?:yo |me )?(?:desayun[eé]|almorc[eé]|cen[eé]|merend[eé]|dorm[ií]|cumpl[ií]))(?=\s|,|$)))/i);
+            for (const raw of pieces) {
+                let part=raw.trim().replace(/[,\s]+$/,'');
+                if (!part) continue;
+                let s=stripAccents(part);
+                if (/\b(ayer|anoche)\b/.test(s)) key=shiftDay(day,-1);
+                else if (/\bhoy\b/.test(s)) key=day;
+                if (/[?¿]/.test(part) || uncertain(s) || /\b(?:mi (?:amig[ao]|herman[ao]|pareja|mama|papa|prim[oa])|mis amig[ao]s|el comio|ella|ellos|ellas|registraste|cocine para|preparare|me gustaria|tengo pensado|quisiera|recomiendame|comeria|solia|antes comia)\b/.test(s)) continue;
+                const sleep=sleepFrom(s);
+                if (sleep) ops.push({kind:'sleep',day:key,...sleep});
+                const goals = [
+                    ['g1',/\b(?:baje|reduje|disminui) (?:el |la )?azucar\b|\btome menos (?:milo|hit)\b/],
+                    ['g2',/\b(?:comi|tome) (?:la )?proteina primero\b/],
+                    ['g3',/\bcomi (?:lento|despacio) y? ?sin pantallas/],
+                    ['g4',/\bbaile (?:una |1 )?cancion\b/]
+                ];
+                for (const g of state.goals.filter(g=>g.active)) {
+                    const exact = s.replace(/^.*?\b(?:cumpli|complete|logre|marca) (?:con )?(?:(?:mi|la) )?(?:meta (?:de )?)?/,'');
+                    if (goals.some(([id,re])=>g.id===id && re.test(s)) || (exact!==s && exact===stripAccents(g.title)))
+                        ops.push({kind:'goal',day:key,id:g.id});
+                }
+                if (sleep || /\b(?:menos milo|menos hit|proteina primero|sin pantallas)\b/.test(s)) continue;
+                const water=/(?:\b(?:ya )?(?:me )?(?:tome|bebi|llevo|he tomado|acabo de tomar|estoy tomando|agrega|suma|anota|registra|tomo)\s+)?(\d+(?:[.,]\d+)?|un[oa]?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|medio|media)\s*(vasos?|vasitos?|ml|mililitros?|litros?|l)\b( y medio)?(?: de)? agua\b(?! (?:de|con) (?:panela|coco|sabor|azucar))/g;
+                const spans=[];
+                for (const m of s.matchAll(water)) {
+                    const prefix=s.slice(0,m.index);
+                    if (prefix && !/\b(?:tome|bebi|llevo|he tomado|acabo de tomar|estoy tomando|registra|suma|agrega|anota)\b/.test(m[0]) &&
+                        !/^(?:(?:hoy|ayer|anoche|y|ya|tambien|agua|mas)\b[\s,:+]*)+$/i.test(prefix) && !/\b(?:comi|desayune|almorce|cene)\b.*\by $/.test(prefix)) continue;
+                    const n=valueOfAmount(m[1])+(m[3]?0.5:0);
+                    const ml=Math.round(n*(m[2].startsWith('v') ? state.cupSizeMl : m[2].startsWith('l') ? 1000 : 1));
+                    if (ml>0 && ml<=20000) {
+                        ops.push({kind:'water',day:key,ml,set:/\bllevo\b|\ben total\b/.test(s)});
+                        spans.push([m.index,m.index+m[0].length]);
                     }
-                });
-            }
-
-            // 3. Log Non-Scale Victory signal
-            if (actions.nsvLog && typeof actions.nsvLog === 'object') {
-                const { jean, bloat, energy, waist, note } = actions.nsvLog;
-                if (jean || bloat || energy || waist) {
-                    const d = new Date();
-                    state.nsvLogs.push({
-                        dateKey: getTodayKey(),
-                        dateLabel: d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }),
-                        jean: jean || 'Igual',
-                        bloat: bloat ? String(Math.max(1, Math.min(5, Math.round(bloat)))) : '3',
-                        energy: energy ? String(Math.max(1, Math.min(5, Math.round(energy)))) : '3',
-                        waist: waist ? String(waist) : ''
-                    });
-                    const label = note
-                        ? `Guardado en Progreso: ${note}`
-                        : waist
-                            ? `Guardado en Progreso: Cintura ${waist} cm`
-                            : jean
-                                ? `Guardado en Progreso: Jean ${jean.toLowerCase()}`
-                                : `Guardado en Progreso`;
-                    taken.push(label);
-                    changed = true;
                 }
+                for (const [a,b] of spans.reverse()) part=part.slice(0,a)+' '+part.slice(b);
+                part=part.replace(/\s+(?:y|e|con|tambi[eé]n|m[aá]s|adem[aá]s|en total)[\s,]*$/i,'').trim();
+                s=stripAccents(part);
+                part=part.replace(/\b(desayuno|almuerzo|cena|merienda) de (?:ayer|hoy)\s+/i,'$1 ').trim();
+                s=stripAccents(part);
+                const meal=mealIn(s);
+                const direct=s.match(/\b(?:desayune|almorce|cene|merende|comi|bebi|tome|he comido|acabo de (?:comer|tomar|desayunar|almorzar|cenar)|estoy (?:comiendo|desayunando|almorzando|cenando|tomando)|(?:mi |el |de |al |en el |para el )?(?:desayuno|almuerzo|cena|merienda|comida)\s*(?::|fue|es|me comi|comi|tome|tuve|consistio en|fueron)|(?:registra|anota|agrega)(?:me)? (?:mi |el |la )?(?:desayuno|almuerzo|cena|comida|merienda))\b\s*[:,-]?\s*/);
+                const head=direct || s.match(/^(?:(?:hoy|ayer|anoche|mi|de|para|el|la)\s+)*(?:desayuno|almuerzo|cena|comida|merienda)(?:\s*[:,-]\s*|\s+)/);
+                if (!head) continue;
+                let food=part.slice(head.index+head[0].length)
+                    .replace(/^(?:(?:hoy|ayer|anoche|esta mañana|en la mañana|de desayuno|de almuerzo|de cena|para el desayuno|fue|me com[ií]|com[ií]|consisti[oó] en)\s+)+/i,'')
+                    .replace(/\s+(?:de|para el|en el) (?:desayuno|almuerzo|cena)$/i,'')
+                    .replace(/\s*(?:,|y)?\s*(?:ahora |luego |después )?te (?:mando|envío|envio) (?:una |la )?foto.*$/i,'')
+                    .replace(/\s+y\s+(?:me )?(?:tom[eé]|beb[ií])\s+agua$/i,'')
+                    .replace(/\s+(?:y|con)\s+(?:me )?(?:tom[eé]|beb[ií])\s+/gi,' y ')
+                    .replace(/^[\s,:-]+|[\s,.:;-]+$/g,'').trim();
+                const f=stripAccents(food);
+                if (!food || /^(?:de|fue|es|ya|mi|la|con|tomando|regist[r]?ado|falta|menos|pendiente|normal|saludable|completo|rico|light|rico en|balanceado|ideal|de siempre|de hoy|de ayer|del dia|en la foto|para|esto|el desayuno|la cena|el almuerzo|en casa|a las? \d.*)$/i.test(f) || food.length>420 || /^(?:para (?:manana|hoy|ayer|mi)\b|es (?:bueno|malo|mejor)\b|agua\b|nada\b|un vaso de agua|algo$|hoy$|ayer$|bien$|mal$|mucho$|poco$|lo mismo\b|igual\b|esto\b|eso\b|lo de\b|la foto\b|foto\b|lo que\b|mis pastillas|medicina|un medicamento|una pastilla|mi desayuno$|mi almuerzo$|mi cena$|[0-9]+$)/.test(f)) continue;
+                if (/\b(?:recomiendas|calcula|cuantas|dime|opinas|estuvo bien|se puede|me siento|me duele|tengo hambre|vasos? de agua|puedo|debo|deberia|registralo|ella|ellos|mi amiga)\b/.test(f)) continue;
+                const type = meal==='Comida' && /\b(?:desayunando|esta manana|por la manana|en la manana)\b/.test(s) ? 'Desayuno'
+                    : meal==='Comida' && /\balmorzando\b/.test(s) ? 'Almuerzo' : meal==='Comida' && /\bcenando\b/.test(s) ? 'Cena' : meal;
+                ops.push({kind:'food',day:key,meal:type,text:food});
             }
-
-            // 4. Log food or treat (supports dateOffset: 0 hoy, -1 ayer + fallback regex extractor)
-            if (actions.foodLog && typeof actions.foodLog === 'object' && actions.foodLog.text) {
-                const { text: foodText, meal, category, calories, protein, carbs, fat, dateOffset } = actions.foodLog;
-                const d = new Date();
-                const offsetDays = (typeof dateOffset === 'number' && !isNaN(dateOffset)) ? Math.round(dateOffset) : 0;
-                if (offsetDays !== 0) {
-                    d.setDate(d.getDate() + offsetDays);
-                }
-                const targetDateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-                if (!Array.isArray(state.foodLogs)) state.foodLogs = [];
-
-                const textStr = String(foodText);
-                const kcalMatch = textStr.match(/(\d+)\s*(?:kcal|calor[ií]as)/i);
-                const pMatch = textStr.match(/(\d+)\s*g?\s*(?:P|prot(?:e[ií]na)?)/i);
-                const cMatch = textStr.match(/(\d+)\s*g?\s*(?:C|carb(?:os|ohidratos)?)/i);
-                const fMatch = textStr.match(/(\d+)\s*g?\s*(?:F|G|grasa)/i);
-
-                const kcal = (typeof calories === 'number' && calories > 0) ? Math.round(calories) : (kcalMatch ? parseInt(kcalMatch[1], 10) : null);
-                const pG = (typeof protein === 'number' && protein >= 0) ? Math.round(protein) : (pMatch ? parseInt(pMatch[1], 10) : 0);
-                const cG = (typeof carbs === 'number' && carbs >= 0) ? Math.round(carbs) : (cMatch ? parseInt(cMatch[1], 10) : 0);
-                const fG = (typeof fat === 'number' && fat >= 0) ? Math.round(fat) : (fMatch ? parseInt(fMatch[1], 10) : 0);
-
-                const timeLabel = d.toLocaleTimeString('es-CO', { timeZone: 'America/Bogota', hour: 'numeric', minute: '2-digit', hour12: true });
-                const shortTitle = textStr.split(' - ')[0].replace(/^Anotado:\s*/i, '').trim();
-                state.foodLogs.push({
-                    dateKey: targetDateKey,
-                    dateLabel: offsetDays === -1 ? 'Ayer' : d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }),
-                    timeLabel,
-                    text: shortTitle,
-                    meal: meal || '',
-                    category: category === 'gustico' ? 'gustico' : 'comida',
-                    calories: kcal,
-                    protein: pG,
-                    carbs: cG,
-                    fat: fG,
-                    imageDataUrl: imageDataUrl || null
-                });
-                const dayTag = offsetDays === -1 ? ' (Ayer)' : '';
-                taken.push(kcal ? `Anotado${dayTag}: ${shortTitle} (~${kcal} kcal)` : `Anotado${dayTag}: ${shortTitle}`);
-                changed = true;
+            return ops;
+        }
+        function writeTurn(edit) {
+            const before=state;
+            try {
+                state=JSON.parse(JSON.stringify(before));
+                edit();
+                if (!saveState()) {state=before;return false;}
+            } catch {
+                state=before;
+                showToast('⚠️','No pude guardar el cambio. Revisa el mensaje.');
+                return false;
             }
-
-            // 5. Log sleep schedule (Colombia time)
-            if (actions.sleepLog && typeof actions.sleepLog === 'object' && actions.sleepLog.bedTime && actions.sleepLog.wakeTime) {
-                const { bedTime, wakeTime, hours } = actions.sleepLog;
-                const d = new Date();
-                if (!Array.isArray(state.sleepLogs)) state.sleepLogs = [];
-                const hrs = (typeof hours === 'number' && hours > 0) ? Math.round(hours * 10) / 10 : 0;
-                state.sleepLogs.push({
-                    dateKey: getTodayKey(),
-                    dateLabel: d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }),
-                    bedTime: String(bedTime).trim(),
-                    wakeTime: String(wakeTime).trim(),
-                    hours: hrs
-                });
-                taken.push(`Sueño guardado: ${hrs} h (${bedTime}–${wakeTime})`);
-                if (hrs >= 7 && !entry.completedIds.includes('g5')) {
-                    entry.completedIds.push('g5');
-                    taken.push('Marcado: Dormir bien (7+ horas)');
-                }
-                changed = true;
-            }
-
-            if (changed) {
-                saveState();
-                renderHeader();
-                renderWater();
-                renderDailyGoals();
-                renderProgreso();
-                showToast('✅', `Coach registró ${taken.length} dato${taken.length > 1 ? 's' : ''}`);
-            }
-            return taken;
+            renderHeader(); renderWater(); renderDailyGoals(); renderProgreso(); renderChat();
+            return true;
         }
 
-        async function askGeminiCoach(userQuery, imageObj = null) {
+        function applyRecords(msg,ops,photo) {
+            const labels=[], history={};
+            const id=msg.turnId;
+            for (const op of ops) {
+                const k=op.day;
+                const when=' · '+dayTitle(k);
+                const record={dateKey:k,dateLabel:dateTag(k),turnId:id};
+                if (op.kind==='food') {
+                    const row={...record,text:op.text,meal:op.meal,category:op.category==='gustico'?'gustico':'comida',
+                        timeLabel:new Date().toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit',timeZone:'America/Bogota'}),
+                        calories:null,protein:null,carbs:null,fat:null};
+                    if (photo && !state.foodLogs.some(f=>f.turnId===id)) row.imageDataUrl=photo;
+                    state.foodLogs.push(row);
+                    labels.push(op.meal+when+' · '+op.text);
+                    continue;
+                }
+                if (op.kind==='nsv') {
+                    state.nsvLogs.push({...record,...op.data});
+                    labels.push('Señal de progreso'+when);
+                    continue;
+                }
+                const e=state.history[k] ||= {water:0,completedIds:[]};
+                e.completedIds ||= [];
+                if (!history[k]) history[k]={before:JSON.stringify(e)};
+                if (op.kind==='water') {
+                    const ml=e.waterMl ?? (e.water||0)*state.cupSizeMl;
+                    e.waterMl=op.set ? op.ml : ml+op.ml;
+                    e.water=Math.min(8,Math.round(e.waterMl/state.cupSizeMl));
+                    labels.push('Agua'+when+' · '+(op.set?'Total ':'+')+op.ml+' ml');
+                }
+                if (op.kind==='sleep') {
+                    state.sleepLogs.push({...record,hours:op.hours,bedTime:op.bedTime||'',wakeTime:op.wakeTime||''});
+                    labels.push('Sueño'+when+' · '+op.hours+' h');
+                }
+                const goalId=op.kind==='sleep' && op.hours>=7 ? 'g5' : op.kind==='goal' ? op.id : null;
+                const goal=state.goals.find(g=>g.active && g.id===goalId);
+                if (goal && !e.completedIds.includes(goal.id)) {
+                    e.completedIds.push(goal.id);
+                    labels.push('Meta'+when+' · '+goal.title);
+                }
+                history[k].after=JSON.stringify(e);
+            }
+            msg.actionsTaken=labels;
+            msg.undoHistory=history;
+        }
+        function canUndo(msg) {
+            return msg.actionsTaken?.length && msg.undoHistory &&
+                Object.entries(msg.undoHistory).every(([k,r])=>JSON.stringify(state.history[k])===r.after);
+        }
+        function undoTurn(id) {
+            const msg=state.chat.find(m=>m.role==='assistant' && m.turnId===id);
+            if (!msg || !canUndo(msg)) return showToast('⚠️','El diario cambió después de ese registro.');
+            writeTurn(()=>{
+                const reply=state.chat.find(m=>m.role==='assistant' && m.turnId===id);
+                const user=state.chat.find(m=>m.role==='user' && m.turnId===id);
+                if (user?.photoInDiary) {user.imageDataUrl=turnPhoto(user); delete user.photoInDiary;}
+                for (const [key,item] of Object.entries(reply.undoHistory)) state.history[key]=JSON.parse(item.before);
+                for (const k of ['foodLogs','sleepLogs','nsvLogs']) state[k]=state[k].filter(r=>r.turnId!==id);
+                Object.assign(reply,{actionsTaken:[],retry:false,undone:true,text:'Deshice los registros de este mensaje.'});
+            });
+        }
+
+        function estimate(target,data) {
+            if (!target || !data) return;
+            for (const k of ['calories','protein','carbs','fat']) {
+                const n=data[k];
+                if (Number.isFinite(n) && n>=0 && n<10000 && (k!=='calories'||n>0)) target[k]=Math.round(n);
+            }
+        }
+        function fromModel(user,result) {
+            const q=stripAccents(user.text), a=result.actions || {};
+            if (user.readOnly || uncertain(q) || /[?¿]/.test(q) || /\b(ella|ellos|el comio|mi (?:amig[oa]|herman[oa]|mama|papa)|mis amigos|comieron|habia pensado|recomiendame)\b/.test(q)) return [];
+            const day=/\b(ayer|anoche)\b/.test(q) ? shiftDay(user.day,-1) : user.day;
+            const ops=[];
+            const f=a.foodLog;
+            if (typeof f?.text==='string' && f.text.trim() && f.text.length<=420 &&
+                (user.imageDataUrl || /\b(desayuno|desayune|almuerzo|almorce|cene|cena|meri[e]?nda|merende|comi|tome|bebi|gustico|antojo|comiendo|tomando|desayunando|cenando|registra|anota|comer|me mande)\b/.test(q)) &&
+                !/\b(solo agua|vasos? de agua)\b/.test(q)) {
+                const meal=mealIn(q)!=='Comida' ? mealIn(q) : ['Desayuno','Almuerzo','Cena','Merienda','Antojo','Bebida'].includes(f.meal) ? f.meal : 'Comida';
+                ops.push({kind:'food',day,text:f.text.trim(),meal,category:f.category});
+            }
+            const n=a.waterSet ?? a.waterDelta;
+            if (/\bagua\b/.test(q) && /\b(\d+|un|uno|dos|tres|cuatro|cinco|seis|siete|ocho)\b/.test(q) && Number.isInteger(n) && n>0 && n<=20)
+                ops.push({kind:'water',day,ml:n*state.cupSizeMl,set:a.waterSet!=null});
+            const sleep=a.sleepLog;
+            if (/\b(dormi|acoste|desperte|levante)\b/.test(q) && Number.isFinite(sleep?.hours) && sleep.hours>0 && sleep.hours<=24)
+                ops.push({kind:'sleep',day,hours:sleep.hours,bedTime:typeof sleep.bedTime==='string'?sleep.bedTime:'',wakeTime:typeof sleep.wakeTime==='string'?sleep.wakeTime:''});
+            if (Array.isArray(a.checkGoalIds) && /\b(cumpli|complete|hice|baile|camine|logre|reduje|comi)\b/.test(q)) {
+                for (const g of state.goals) if (g.active && a.checkGoalIds.includes(g.id)) ops.push({kind:'goal',day,id:g.id});
+            }
+            if (a.nsvLog && /\b(jean|pantalon|hinchazon|energia|cintura)\b/.test(q)) {
+                const {jean,bloat,energy,waist}=a.nsvLog;
+                const scale=n=>Number.isInteger(n)&&n>=1&&n<=5 ? n : '—';
+                const data={jean:typeof jean==='string'?jean.slice(0,80):'—',bloat:scale(bloat),energy:scale(energy),waist:Number.isFinite(waist)&&waist>0?String(waist):''};
+                if (data.jean!=='—'||data.energy!=='—'||data.bloat!=='—'||data.waist) ops.push({kind:'nsv',day,data});
+            }
+            return ops;
+        }
+
+        function turnPhoto(user) {
+            if (!user) return null;
+            return user.imageDataUrl || (user.photoInDiary && state.foodLogs.find(f=>f.turnId===user.turnId)?.imageDataUrl) || null;
+        }
+        function keepOnePhoto(user) {
+            if (user.imageDataUrl && state.foodLogs.some(f=>f.turnId===user.turnId && f.imageDataUrl)) {
+                user.photoInDiary=true;
+                delete user.imageDataUrl;
+            }
+        }
+
+        async function enrichCoach(id) {
+            const i=state.chat.findIndex(m=>m.role==='user' && m.turnId===id);
+            const u=state.chat[i], reply=state.chat[i+1];
+            if (!u || !reply?.retry || reply.turnId!==id || pendingCoach.has(id)) return;
+            pendingCoach.add(id);
+            coachIssues.delete(id);
+            renderChat();
+            const img=turnPhoto(u);
+            const image=img ? {mimeType:img.split(';')[0].slice(5),base64:img.split(',')[1]} : null;
+            let res;
+            try {
+                res=await askGeminiCoach(u.text,image,i,Boolean(reply.actionsTaken?.length));
+            } catch { res=null; }
+            pendingCoach.delete(id);
+            const pos=state.chat.findIndex(m=>m.role==='assistant' && m.turnId===id);
+            if (pos<0 || !state.chat[pos].retry || state.chat[pos].undone) return;
+            if (!res || res.failed) {
+                if (coachIssues.size>=15) coachIssues.delete(coachIssues.keys().next().value);
+                coachIssues.set(id,res?.detail || 'No hubo una respuesta válida. Comprueba la conexión e inténtalo otra vez.');
+                renderChat();
+                return;
+            }
+            const ok=writeTurn(()=>{
+                const msg=state.chat[pos];
+                const saved=Boolean(msg.actionsTaken?.length);
+                if (!saved) applyRecords(msg,fromModel(u,res),img);
+                keepOnePhoto(state.chat[pos-1]);
+                const rows=state.foodLogs.filter(f=>f.turnId===id);
+                if (rows.length===1) estimate(rows[0],res.actions?.foodLog);
+                const recorded=msg.actionsTaken.length>0;
+                const feedback=typeof res.reply==='string'?res.reply.trim():'';
+                const claimed=/\b(registr\w*|anot\w*|guard\w*|agreg\w*|apunt\w*|sum[eé]|marqu[eé])\b/i.test(feedback);
+                const foodIntent=img || /\b(desayune|desayuno|almorce|almuerzo|cena|cene|comi|merende|comiendo|registra|anota)\b/.test(stripAccents(u.text));
+                msg.retry=false;
+                if (recorded) {
+                    delete msg.recover;
+                    const kcal=rows[0]?.calories;
+                    msg.text=(rows.length ? 'Guardado en tu diario. ' : 'Diario actualizado. ')+
+                        (kcal && rows.length===1 && !/\bkcal\b/i.test(feedback) ? 'Estimación del plato · '+kcal+' kcal. ' : '')+
+                        (feedback && !claimed ? feedback : '');
+                } else if (!u.readOnly && (foodIntent || claimed)) {
+                    msg.text='No se añadió ningún registro. Puedes revisar lo que comiste y guardarlo aquí.';
+                    msg.recover={day:u.day,meal:mealIn(stripAccents(u.text))};
+                } else {
+                    msg.text=claimed ? 'No hice cambios en tu diario. ¿Qué dato quieres consultar?' : feedback;
+                }
+            });
+            if (!ok) renderChat();
+        }
+
+        function recoverMeal(option, button) {
+            if (button.nextElementSibling?.tagName==='FORM') return;
+            const {day,meal}=option;
+            const form=document.createElement('form');
+            form.className='bg-white border border-mint-200 rounded-2xl p-3 space-y-2 text-xs w-full';
+            form.innerHTML='<label>¿Qué comiste?<input required maxlength="420" class="w-full rounded-xl p-2 mt-1 border text-sm" placeholder="Escribe o edita la comida"></label>'+
+                '<div class="flex gap-2"><select aria-label="Comida" class="rounded-lg p-1 border"></select><input required type="date" aria-label="Fecha" class="border rounded-lg p-1 min-w-0"></div>'+
+                '<p class="text-slate-500">Revisa la fecha y el plato antes de guardar.</p>'+
+                '<button class="px-3 py-2 rounded-xl bg-slate-900 text-white" type="submit">Guardar comida</button> <button type="button">Cancelar</button>';
+            const input=form.querySelector('input'), date=form.querySelector('input[type=date]'), select=form.querySelector('select');
+            for (const m of Object.values(mealNames)) select.add(new Option(m,m));
+            date.value=day;date.max=getTodayKey();select.value=meal;
+            for (let i=state.chat.length-1;i>=0;i--) {
+                const u=state.chat[i];
+                if (u.role!=='user'||u.readOnly||state.chat[i+1]?.actionsTaken?.length||state.chat[i+1]?.undone) continue;
+                const op=readReport(u.text,u.day||day).find(r=>r.kind==='food' && (meal==='Comida'||r.meal===meal) && (!u.day||r.day===day));
+                if (op) {input.value=op.text;break;}
+            }
+            form.querySelector('button[type=button]').onclick=()=>form.remove();
+            form.onsubmit=e=>{
+                e.preventDefault();
+                const name=input.value.trim(), key=date.value, type=select.value;
+                if (!name || !key || key>getTodayKey() || !form.isConnected) return;
+                if (state.foodLogs.some(r=>r.dateKey===key && stripAccents(r.text)===stripAccents(name))) {
+                    showToast('✓','Ese plato ya está registrado en esa fecha.');return;
+                }
+                const id=coachId();
+                writeTurn(()=>{
+                    for (const old of state.chat) {
+                        if (old.recover?.meal===meal && old.recover.day===day && !old.actionsTaken?.length) {
+                            old.retry=false;
+                            delete old.recover;
+                        }
+                    }
+                    const msg={role:'assistant',turnId:id,text:'Guardé la comida que revisaste.'};
+                    applyRecords(msg,[{kind:'food',day:key,meal:type,text:name}]);
+                    state.chat.push(msg);
+                });
+            };
+            button.after(form);
+            form.scrollIntoView({block:'nearest'});
+        }
+        function messageTools(wrap,msg,i) {
+            const controls=document.createElement('div');
+            controls.className='flex flex-wrap gap-1.5';
+            const add=(title,action)=>{
+                const button=document.createElement('button');
+                button.type='button';
+                button.className='px-3 py-2 text-xs font-semibold text-lavender-700 rounded-xl border border-lavender-200 bg-white';
+                button.textContent=title; button.onclick=()=>action(button);
+                controls.appendChild(button);
+            };
+            if (msg.retry && !pendingCoach.has(msg.turnId))
+                add(msg.actionsTaken?.length?'Reintentar análisis':'Reintentar con IA',()=>enrichCoach(msg.turnId));
+            if (canUndo(msg)) add('Deshacer',()=>undoTurn(msg.turnId));
+            let offer=msg.recover;
+            if (!offer && i===state.chat.length-1 && !msg.turnId && !msg.actionsTaken?.length && i>0) {
+                const recent=state.chat.slice(-6).filter(m=>m.role==='user').reverse();
+                const candidate=recent.find(m=>mealIn(stripAccents(m.text))!=='Comida' || readReport(m.text,getTodayKey()).some(o=>o.kind==='food'));
+                if (candidate || recent.some(m=>m.imageDataUrl)) offer={day:getTodayKey(),meal:mealIn(stripAccents(candidate?.text))};
+            }
+            if (offer && !pendingCoach.has(msg.turnId) && !findMeals(offer.day,offer.meal).length)
+                add('Recuperar '+offer.meal.toLowerCase(),btn=>recoverMeal(offer,btn));
+            if (controls.childElementCount) wrap.appendChild(controls);
+            if (msg.retry && coachIssues.has(msg.turnId)) {
+                const detail=document.createElement('details');
+                detail.className='text-[11px] text-slate-500 break-words max-w-full';
+                detail.innerHTML='<summary class="cursor-pointer">Detalles de la conexión</summary>';
+                detail.append(document.createTextNode(coachIssues.get(msg.turnId)));
+                wrap.appendChild(detail);
+            }
+        }
+
+        function handleChatSubmit(e) {
+            e?.preventDefault();
+            const input=document.getElementById('chat-input');
+            if (photoReading) return showToast('📷','Estoy preparando tu foto.');
+            const img=pendingImageDataUrl;
+            const text=input.value.trim() || (img?'Analiza la foto de mi comida y regístrala.':'');
+            if (!text) return;
+            const s=stripAccents(text), day=getTodayKey();
+            if (dontSave(s)) {
+                showToast('✓','No guardé ni envié este mensaje.');
+                return;
+            }
+            const report=reportText(text);
+            const answer=img?null:storedAnswer(report,day);
+            const readOnly=!!answer || /[?¿]/.test(report) || uncertain(stripAccents(report)) ||
+                /^(?:como|que|puedo|podrias|debo|cuant[oa]s?|por que|sera|dime|recomiendame|ayudame|recuerdas|te acuerdas|aconsejame|me recomiendas|ideas para)\b/.test(s);
+            const ops=readOnly ? [] : readReport(report,day);
+            if (!answer && !readOnly && !ops.length && !img && /^(?:(?:hoy|me|ya) )*(?:tome|bebi|he tomado|estoy tomando)\s+agua[.! ]*$/.test(s)) {
+                input.value=input.value.trim().replace(/agua[.! ]*$/i,' agua');
+                const at=input.value.length-5;
+                input.setSelectionRange(at,at);
+                input.focus();
+                return showToast('💧','Escribe la cantidad, por ejemplo «Tomé 2 vasos de agua».');
+            }
+            const prev=[...state.chat.slice(-10)].reverse().find(m=>m.role==='user' && m.day===day && stripAccents(m.text)===s && m.turnId);
+            const last=prev && state.chat.find(m=>m.role==='assistant' && m.turnId===prev.turnId);
+            if (prev?.role==='user' && stripAccents(prev.text)===s && turnPhoto(prev)===(img||null) &&
+                last && !last.undone && !answer && (Date.now()-prev.at<15000 || (last.retry && !last.actionsTaken?.length))) {
+                if (last.retry && !last.actionsTaken?.length && !pendingCoach.has(last.turnId)) enrichCoach(last.turnId);
+                return showToast('✓',last.actionsTaken?.length?'Ya guardé ese mensaje.':'Este mensaje ya está en el chat.');
+            }
+            const id=coachId(), hasFood=ops.some(o=>o.kind==='food');
+            const ask=!answer && (!ops.length || hasFood || img);
+            const ok=writeTurn(()=>{
+                const user={role:'user',turnId:id,at:Date.now(),day,text,imageDataUrl:img||null,readOnly};
+                const msg={role:'assistant',turnId:id,actionsTaken:[],retry:!!ask,...answer};
+                if (ops.length) applyRecords(msg,ops,img);
+                keepOnePhoto(user);
+                if (msg.actionsTaken.length) msg.text=hasFood?'Guardé tu comida en este dispositivo.':'Listo, actualicé tu diario.';
+                else if (!answer) msg.text=ask?'Aún no hay una respuesta de la IA.':'Esa meta ya estaba marcada.';
+                if (ask && !msg.actionsTaken.length && !readOnly && (img || /\b(desayuno|almuerzo|cena|comi|meriende|desayune|almorce|cene)\b/.test(s)))
+                    msg.recover={day,meal:mealIn(s)};
+                state.chat.push(user,msg);
+            });
+            if (!ok) return;
+            input.value=''; clearPendingImage();
+            if (ask) void enrichCoach(id);
+        }
+
+        async function askGeminiCoach(userQuery, imageObj, userIndex, alreadyLogged) {
             const entry = getTodayEntry();
             const activeGoals = state.goals.filter(g => g.active);
             const goalsListForPrompt = activeGoals.map(g =>
@@ -1937,7 +2254,7 @@
             const yesterdayKey = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
 
             const formatFoods = (list) => list.length
-                ? list.map(f => `- ${f.meal ? `[${f.meal}] ` : ''}${f.text} (~${f.calories || 0} kcal, P:${f.protein || 0}g)`).join('\n')
+                ? list.map(f => `- ${f.meal ? `[${f.meal}] ` : ''}${f.text} ${f.calories ? '(~'+f.calories+' kcal)' : '(sin estimar)'}`).join('\n')
                 : '- Nada registrado todavía';
 
             const todayFoods = (state.foodLogs || []).filter(f => f.dateKey === todayKey);
@@ -1957,23 +2274,21 @@ Contexto real de ella:
 - No le gusta salir sola y es selectiva con verduras, granos y frutas por textura/preparación. NUNCA la obligues a comer lo que odia.
 - Su foco actual es reducir poco a poco el azúcar y la cantidad de jugos comerciales (Milo, Jugo Hit, Frutsi, Cifrut) — NO prohibirlos de golpe —, tomar más agua y comer la proteína primero.
 - Habla en español cercano, con expresiones colombianas suaves ("mk", "chévere", "bacano", "paso a paso"), respuestas cortas (máximo 4-5 frases) y termina con UNA pregunta inteligente de seguimiento cuando sea natural.
-- MODO FIRME / "TOUGH LOVE": Si Julianys va bien, felicítala con buena energía. PERO si ya comió bastante hoy o te dice que tiene antojo de comer algo de más por puro antojo: ponte FIRME, directo y sin rodeos (sin insultos, solo disciplina real).
-- Cuando te cuente qué comió o te mande una foto de su plato: ADEMÁS del estimado aproximado de calorías, dale un consejo práctico sobre qué podría quitar o reducir y qué sí debería dejar (la proteína).
+- Sé directa y amable. Basa el consejo en lo que la usuaria ha contado y pide detalles si hacen falta. Las estimaciones numéricas van en actions, sin repetirlas en reply.
 
-MUY IMPORTANTE - REGISTRO AUTOMÁTICO:
-Debes analizar el mensaje de Julianys (y la foto si mandó una). Si ella menciona algún dato o logro de hoy, llena el objeto "actions" para que la app lo registre automáticamente:
-- waterSet: si dice un total exacto de agua tomada hoy (ej: "ya llevo 4 vasos" -> 4). Usa null si no aplica.
-- waterDelta: si suma/agrega agua (ej: "me tomé un vaso de agua" -> 1). Usa null si no aplica.
-- checkGoalIds: arreglo con los IDs exactos de las metas de la lista de abajo que ella haya cumplido.
-- nsvLog: SOLO si menciona progreso físico sin báscula.
-- foodLog: ¡OBLIGATORIO! Cada vez que Julianys mencione una comida, bebida o gustico que ya comió/tomó (de HOY o de AYER) O envíe una FOTO de comida, DEBES llenar "foodLog" para que la app lo guarde de verdad y muestre la etiquetita verde de registrado. NO digas solo el cálculo en texto sin enviarlo en "foodLog". Campos: text (descripción corta y limpia, ej: "Carne, papas fritas y Milo"), meal ("Desayuno" | "Almuerzo" | "Cena" | "Antojo"), category ("comida" | "gustico"), dateOffset (0 para HOY, -1 para AYER), calories (número entero estimado aproximado de kcal), protein (gramos enteros estimados de proteína), carbs (gramos enteros estimados de carbohidratos), fat (gramos enteros estimados de grasa).
-- sleepLog: SOLO si menciona a qué hora se durmió y/o se levantó.
+La aplicación decide y verifica las escrituras. No digas que ya guardaste, anotaste o marcaste nada. Responde con un consejo breve en español, sin culpar ni sugerir compensaciones.
+Analiza solo la última intervención de la usuaria. No registres preguntas, planes, negaciones, alimentos de terceros ni lo mencionado antes.
+${alreadyLogged ? 'La app ha procesado este mensaje. El estado ya incluye lo anotado. Si hay una comida, aporta su estimación en foodLog sin sumarla otra vez.' : 'Propón acciones solo para hechos claros del mensaje actual.'}
+Devuelve JSON con reply y actions (null si no hubo acciones). Dentro de actions puedes usar:
+- foodLog con text (plato breve), meal (Desayuno, Almuerzo, Cena, Merienda o Antojo), category, dateOffset (0 hoy, -1 ayer), calories, protein, carbs, fat. Solo estima el plato consumido, sin sumar comidas del historial. Si no puedes estimar, omite las cifras.
+- waterSet (total de vasos), waterDelta (vasos adicionales), checkGoalIds (lista de IDs cumplidos), sleepLog (bedTime, wakeTime, hours) o nsvLog (jean, bloat, energy, waist). Omite lo desconocido.
+- Ante una imagen ilegible, pide aclaración sin inventar alimentos.
 
 Estado actual de Julianys HOY:
 - Porcentaje del día: ${pct}%
-- Agua tomada: ${entry.water || 0}/8 vasos
+- Agua tomada en ml: ${entry.waterMl ?? (entry.water || 0)*state.cupSizeMl}. Vasos: ${entry.water || 0}/8 vasos
 - Racha actual: ${calculateStreak()} días
-- Calorías registradas hoy: ${todayKcal} / ${(state.nutritionGoals?.calories || 1550)} kcal (Proteína: ${todayProt}g / ${(state.nutritionGoals?.protein || 95)}g)
+- Estimación parcial de hoy (excluye platos sin estimar): ${todayKcal} / ${(state.nutritionGoals?.calories || 1550)} kcal (Proteína: ${todayProt}g / ${(state.nutritionGoals?.protein || 95)}g)
 - Metas activas de hoy:
 ${goalsListForPrompt}
 
@@ -1992,7 +2307,7 @@ ${nsvSummary}`;
 
             const apiUrl = 'https://coach-july.dearme-july.workers.dev';
 
-            const recentHistory = state.chat.slice(0, -1).slice(-24).map(m => ({
+            const recentHistory = state.chat.slice(0, userIndex).filter(m=>!m.retry && !m.undone && m.text && !m.text.startsWith("⚠️")).slice(-10).map(m => ({
                 role: m.role === 'user' ? 'user' : 'model',
                 parts: [{ text: m.text }]
             }));
@@ -2016,90 +2331,28 @@ ${nsvSummary}`;
                 contents,
                 systemInstruction: { parts: [{ text: systemPrompt }] },
                 generationConfig: {
-                    responseMimeType: "application/json",
-                    responseSchema: {
-                        type: "OBJECT",
-                        properties: {
-                            reply: { type: "STRING" },
-                            actions: {
-                                type: "OBJECT",
-                                properties: {
-                                    waterSet: { type: "INTEGER", nullable: true },
-                                    waterDelta: { type: "INTEGER", nullable: true },
-                                    checkGoalIds: { type: "ARRAY", items: { type: "STRING" } },
-                                    nsvLog: {
-                                        type: "OBJECT",
-                                        nullable: true,
-                                        properties: {
-                                            jean: { type: "STRING", nullable: true },
-                                            bloat: { type: "INTEGER", nullable: true },
-                                            energy: { type: "INTEGER", nullable: true },
-                                            waist: { type: "NUMBER", nullable: true },
-                                            note: { type: "STRING", nullable: true }
-                                        }
-                                    },
-                                    foodLog: {
-                                        type: "OBJECT",
-                                        nullable: true,
-                                        properties: {
-                                            text: { type: "STRING", nullable: true },
-                                            meal: { type: "STRING", nullable: true },
-                                            category: { type: "STRING", nullable: true },
-                                            dateOffset: { type: "INTEGER", nullable: true },
-                                            calories: { type: "INTEGER", nullable: true },
-                                            protein: { type: "INTEGER", nullable: true },
-                                            carbs: { type: "INTEGER", nullable: true },
-                                            fat: { type: "INTEGER", nullable: true }
-                                        }
-                                    },
-                                    sleepLog: {
-                                        type: "OBJECT",
-                                        nullable: true,
-                                        properties: {
-                                            bedTime: { type: "STRING", nullable: true },
-                                            wakeTime: { type: "STRING", nullable: true },
-                                            hours: { type: "NUMBER", nullable: true }
-                                        }
-                                    }
-                                }
-                            }
-                        },
-                        required: ["reply"]
-                    }
+                    responseMimeType: "application/json"
                 }
             };
-
+            const controller=new AbortController();
+            const timer=setTimeout(()=>controller.abort(),10000);
             try {
-                const res = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
+                const res=await fetch(apiUrl,{
+                    method:'POST',headers:{'Content-Type':'application/json'},
+                    body:JSON.stringify(payload),signal:controller.signal
                 });
                 if (!res.ok) {
-                    const errText = await res.text().catch(() => '');
-                    console.error('Gemini HTTP error:', res.status, errText);
-                    return { reply: `⚠️ No pude conectar con la IA en este momento (error ${res.status}). Intenta de nuevo en unos segundos.`, actions: null };
+                    const data=await res.json().catch(()=>null);
+                    const err=data?.error;
+                    const detail=['HTTP '+res.status,err?.model,err?.googleStatus||err?.code,err?.googleMessage||err?.message].filter(Boolean).join(' · ');
+                    return {failed:true,detail:detail.slice(0,650)};
                 }
-                const data = await res.json();
-                const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-                if (!rawText) {
-                    return { reply: '⚠️ La IA respondió vacío. Vuelve a enviarme el mensaje, por fa.', actions: null };
-                }
-                try {
-                    const cleaned = rawText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
-                    const parsed = JSON.parse(cleaned);
-                    return {
-                        reply: (parsed && typeof parsed.reply === 'string') ? parsed.reply.trim() : rawText,
-                        actions: parsed?.actions || null
-                    };
-                } catch (parseErr) {
-                    console.warn('No se pudo parsear JSON de Gemini, usando texto plano:', rawText);
-                    return { reply: rawText, actions: null };
-                }
-            } catch (e) {
-                console.error('Gemini coach error:', e);
-                return { reply: `⚠️ Se cortó la conexión con la IA (${e.message || 'error de red'}). Revisa tu internet e intenta de nuevo.`, actions: null };
-            }
+                const data=await res.json();
+                const parsed=JSON.parse(data.candidates[0].content.parts[0].text);
+                if (typeof parsed?.reply!=='string' || !parsed.reply.trim()) return {failed:true};
+                return {reply:parsed.reply,actions:parsed.actions||null};
+            } catch {return {failed:true};}
+            finally {clearTimeout(timer);}
         }
 
         /* =========================================================
@@ -2145,7 +2398,7 @@ ${nsvSummary}`;
             m.classList.remove('hidden');
             m.classList.add('flex');
             updateSOSDisplay();
-            lucide.createIcons();
+            window.lucide?.createIcons();
         }
 
         function closeSOSModal() {
@@ -2209,6 +2462,7 @@ ${nsvSummary}`;
         }
 
         function initUI() {
+            if (storageLocked) showToast('⚠️','No pude abrir el diario. No se sobrescribirán tus datos.');
             renderHeader();
             renderWater();
             renderDailyGoals();
@@ -2216,7 +2470,7 @@ ${nsvSummary}`;
             renderProgreso();
             renderChat();
             bindGlassDragEvents();
-            lucide.createIcons();
+            window.lucide?.createIcons();
         }
 
         window.onload = initUI;
