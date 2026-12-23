@@ -1,0 +1,7 @@
+{
+  "name": "coach-july",
+  "main": "worker.mjs",
+  "compatibility_date": "2025-12-01",
+  "workers_dev": true,
+  "keep_vars": true
+}
