@@ -309,18 +309,25 @@
                 <div id="chat-image-preview" class="hidden items-center gap-2 bg-white border border-slate-200 rounded-2xl p-2 flex-shrink-0">
                     <img id="chat-preview-img" src="" alt="Vista previa" class="w-12 h-12 rounded-xl object-cover">
                     <p class="text-xs text-slate-500 flex-1 truncate">Foto lista para analizar</p>
-                    <button type="button" onclick="clearPendingImage()" class="p-1.5 rounded-xl text-slate-400 hover:text-coral-500 hover:bg-coral-50">
+                    <button type="button" onclick="clearPendingImage()" aria-label="Quitar foto" class="p-3 rounded-xl text-slate-400 hover:text-coral-500 hover:bg-coral-50">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
                 </div>
 
-                <form onsubmit="handleChatSubmit(event)" class="pt-1 flex items-center gap-2 flex-shrink-0">
-                    <input id="chat-photo-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageSelect(event)" />
-                    <button type="button" onclick="document.getElementById('chat-photo-input').click()" title="Tomar o subir foto de comida" class="w-11 h-11 rounded-2xl bg-white border border-slate-200 hover:border-lavender-400 text-slate-600 hover:text-lavender-600 active:scale-95 flex items-center justify-center transition shadow-sm flex-shrink-0">
-                        <i data-lucide="camera" class="w-4 h-4"></i>
-                    </button>
-                    <input id="chat-input" type="text" placeholder="Cuéntame o sube una foto" aria-label="Mensaje para tu Coach" style="font-size:16px" class="min-w-0 flex-1 bg-white border border-slate-200 focus:border-lavender-400 focus:ring-2 focus:ring-lavender-100 rounded-2xl px-4 py-3 text-sm outline-none transition shadow-sm" />
-                    <button id="chat-send-btn" type="submit" class="w-11 h-11 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white flex items-center justify-center transition shadow-md flex-shrink-0">
+                <form onsubmit="handleChatSubmit(event)" class="pt-1 flex items-center gap-1.5 flex-shrink-0">
+                    <!-- La galería debe abrir el selector nativo sin forzar la cámara. -->
+                    <label class="relative overflow-hidden w-[54px] h-12 flex-shrink-0 flex flex-col gap-0.5 items-center justify-center rounded-2xl border border-lavender-100 bg-lavender-50 text-lavender-600 text-[10px] font-semibold focus-within:ring-2 focus-within:ring-lavender-400">
+                        <i data-lucide="image" aria-hidden="true" class="w-[18px] h-[18px]"></i>
+                        Galería
+                        <input id="chat-gallery-input" type="file" accept="image/*" aria-label="Elegir foto de la galería" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onchange="handleImageSelect(event)" />
+                    </label>
+                    <label class="relative overflow-hidden w-[54px] h-12 flex-shrink-0 flex flex-col gap-0.5 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-600 text-[10px] font-semibold focus-within:ring-2 focus-within:ring-lavender-400">
+                        <i data-lucide="camera" aria-hidden="true" class="w-[18px] h-[18px]"></i>
+                        Cámara
+                        <input id="chat-photo-input" type="file" accept="image/*" capture="environment" aria-label="Tomar foto con la cámara" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onchange="handleImageSelect(event)" />
+                    </label>
+                    <input id="chat-input" type="text" placeholder="Cuéntame…" aria-label="Mensaje para tu Coach" style="font-size:16px" class="min-w-0 flex-1 h-12 bg-white border border-slate-200 focus:border-lavender-400 focus:ring-2 focus:ring-lavender-100 rounded-2xl px-3 text-sm outline-none transition shadow-sm" />
+                    <button id="chat-send-btn" type="submit" aria-label="Enviar mensaje" class="w-11 h-12 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white flex items-center justify-center transition shadow-md flex-shrink-0">
                         <i data-lucide="send" class="w-4 h-4"></i>
                     </button>
                 </form>
@@ -1754,7 +1761,7 @@
                 const prev=document.getElementById('chat-image-preview');
                 prev.classList.remove('hidden'); prev.classList.add('flex');
             } catch {
-                if (generation===photoGeneration) showToast('📷','No pude leer la imagen. Prueba con otra foto.');
+                if (generation===photoGeneration) showToast('📷','No pude abrir la imagen. Prueba con un JPG o una captura de pantalla.');
             } finally {
                 if (generation===photoGeneration) photoReading=false;
                 URL.revokeObjectURL(src);
@@ -1766,8 +1773,8 @@
             photoReading=false;
             pendingImageDataUrl = null;
             document.getElementById('chat-preview-img').removeAttribute('src');
-            const input = document.getElementById('chat-photo-input');
-            if (input) input.value = '';
+            document.getElementById('chat-gallery-input').value = '';
+            document.getElementById('chat-photo-input').value = '';
             const prev = document.getElementById('chat-image-preview');
             prev.classList.add('hidden');
             prev.classList.remove('flex');
