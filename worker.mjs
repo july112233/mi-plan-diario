@@ -1,115 +1,328 @@
-/**
- * Cloudflare Worker para "Mi Plan Diario - Julianys"
- * Protege tu clave de Gemini (guardada como Secret: GEMINI_API_KEY)
- * y permite llamadas gratuitas y seguras desde tu app web en Netlify.
- */
+// Mi Plan Diario · Coach. Cloudflare Worker ES module. Único secreto: GEMINI_API_KEY.
+// El cliente actual usa POST / con el formato REST de Gemini. GET /health no usa cuota.
+const VERSION = 'coach-2026-12-23.1';
+const ORIGIN = 'https://dynamic-alpaca-4f134b.netlify.app';
+const API = 'https://generativelanguage.googleapis.com/v1beta/models';
+const DEADLINE_MS = 4900;
+const DISCOVERY_MS = 850;
+const MAX_BYTES = 12 * 1024 * 1024; // JSON completo, incluida la foto base64
+const MODEL_TTL = 20 * 60 * 1000;
 
-const ALLOWED_ORIGINS = ['*']; // Cuando tengas tu dominio de Netlify, puedes cambiar '*' por tu URL exacta.
+// La intersección exacta evita alias, preview, exp, TTS, imágenes generativas,
+// embeddings y modelos que devuelvan solo audio. El orden no depende de Google.
+const PREFERRED = [
+  'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite',
+  'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-2.5-flash-lite'
+];
+const catalogs = new WeakMap(); // Por entorno y aislado. Solo nombres y tiempos, sin mensajes.
+const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+const remaining = until => Math.max(0, until - Date.now());
+const problem = (status, code, message, extra = {}) =>
+  Object.assign(new Error(message), { status, code, ...extra });
 
-function corsHeaders(origin) {
+function safeMessage(value, key) {
+  if (typeof value !== 'string') return null;
+  return value.replaceAll(key, '[oculta]').replaceAll(encodeURIComponent(key), '[oculta]')
+    .replace(/(?:AIza|AQ\.)[\w.-]{15,}/g, '[oculta]')
+    .replace(/((?:[?&]key|x-goog-api-key|api[_ -]?key)\s*[:=]\s*)[^&\s"']+/gi, '$1[oculta]')
+    .replace(/(?:projects\/|project_number:|consumer:)[\w./:-]+/gi, '[proyecto]')
+    .replace(/[\w+/=_-]{100,}/g, '[datos]').replace(/\s+/g, ' ').trim().slice(0, 480) || null;
+}
+
+function retryDelay(headers, error) {
+  const value = headers.get('Retry-After');
+  if (value && /^\d+$/.test(value)) return Math.min(Number(value), 86400);
+  if (value && Number.isFinite(Date.parse(value)))
+    return Math.max(0, Math.ceil((Date.parse(value) - Date.now()) / 1000));
+  const delay = Array.isArray(error?.details) && error.details.find(x => x?.retryDelay)?.retryDelay;
+  return delay && /^\d+(\.\d+)?s$/.test(delay) ? Math.ceil(parseFloat(delay)) : null;
+}
+
+// El tiempo incluye la espera de las cabeceras y la lectura del cuerpo.
+// La carrera es solo contra un reloj. Nunca se mandan dos inferencias paralelas.
+async function bounded(until, task, onTimeout) {
+  const ms = remaining(until);
+  if (!ms) throw onTimeout();
+  const controller = new AbortController();
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      reject(onTimeout());
+      controller.abort();
+    }, ms);
+  });
+  try {
+    return await Promise.race([task(controller.signal), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function readPayload(request, until) {
+  if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('content-type') || ''))
+    throw problem(415, 'CONTENT_TYPE', 'Usa Content-Type application/json.');
+  const large = () => problem(413, 'TOO_LARGE', 'La solicitud supera 12 MiB. Reduce el tamaño de la foto.');
+  if (Number(request.headers.get('Content-Length')) > MAX_BYTES) throw large();
+  const reader = request.body?.getReader();
+  if (!reader) throw problem(400, 'EMPTY_BODY', 'Falta el cuerpo de la solicitud.');
+  const raw = await bounded(until, async signal => {
+    const cancel = () => { reader.cancel().catch(() => {}); };
+    signal.addEventListener('abort', cancel, { once: true });
+    const decoder = new TextDecoder();
+    let size = 0, text = '';
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > MAX_BYTES) { cancel(); throw large(); }
+        text += decoder.decode(value, { stream: true });
+      }
+      return text + decoder.decode();
+    } finally {
+      signal.removeEventListener('abort', cancel);
+      reader.releaseLock();
+    }
+  }, () => problem(408, 'UPLOAD_TIMEOUT', 'Se agotó el tiempo al recibir el mensaje o la foto.'));
+  try { return JSON.parse(raw); }
+  catch { throw problem(400, 'INVALID_JSON', 'El cuerpo no es JSON válido.'); }
+}
+
+const CONTRACT = 'Devuelve solo un objeto JSON con "reply" (texto breve en español) y "actions" (objeto o null). ' +
+  'En actions usa únicamente waterSet, waterDelta, checkGoalIds, nsvLog, foodLog o sleepLog según corresponda. ' +
+  'No repitas acciones del historial. Si faltan datos pide aclaración. No uses Markdown.';
+
+function buildPayload(input) {
+  const invalid = () => problem(400, 'BAD_CONTENTS', 'Revisa contents, roles, texto y la foto del último mensaje.');
+  if (!Array.isArray(input?.contents) || !input.contents.length || input.contents.length > 25) throw invalid();
+  const last = input.contents.length - 1;
+  let photo = false, chars = 0;
+  function textPart(p) {
+    if (typeof p?.text !== 'string' || (chars += p.text.length) > 100000) throw invalid();
+    return { text: p.text };
+  }
+  const contents = input.contents.map((turn, i) => {
+    const role = turn?.role ?? 'user';
+    if (!['user', 'model'].includes(role) || (i === last && role !== 'user') ||
+        !Array.isArray(turn?.parts) || turn.parts.length < 1 || turn.parts.length > 4) throw invalid();
+    const parts = turn.parts.map(p => {
+      if (!p?.inlineData) return textPart(p);
+      const { mimeType, data } = p.inlineData;
+      if (photo || i !== last || typeof data !== 'string' || !data ||
+          typeof mimeType !== 'string' || !/^image\/(jpeg|png|webp|heic|heif)$/i.test(mimeType)) throw invalid();
+      photo = true;
+      return { inlineData: { mimeType: mimeType.toLowerCase(), data } };
+    }).filter(p => p.inlineData || p.text.trim());
+    if (!parts.length) throw invalid();
+    return { role, parts };
+  });
+  const system = input.systemInstruction?.parts ?? [];
+  if (!Array.isArray(system) || system.length > 8) throw invalid();
+  // No se reenvían herramientas, URLs, selección de modelo ni un esquema arbitrario.
+  return JSON.stringify({
+    contents,
+    systemInstruction: { parts: [...system.map(textPart), { text: CONTRACT }] },
+    generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 768 }
+  });
+}
+
+async function google(state, model, url, until, body) {
+  const stage = model ? 'generateContent' : 'models.list';
+  const start = Date.now();
+  const entry = { stage, model, source: 'worker' };
+  state.attempts.push(entry);
+  try {
+    const { response, data } = await bounded(until, async signal => {
+      const headers = { 'x-goog-api-key': state.key, Accept: 'application/json' };
+      if (body) headers['Content-Type'] = 'application/json';
+      const response = await fetch(url, {
+        method: body ? 'POST' : 'GET', headers, body, signal, redirect: 'manual'
+      });
+      const raw = await response.text();
+      let data = null;
+      try { data = JSON.parse(raw); } catch { /* Los proxies también pueden enviar HTML. */ }
+      return { response, data };
+    }, () => problem(504, 'WORKER_TIMEOUT', 'Se agotó el tiempo de espera del Worker en ' + stage + '.'));
+    entry.source = 'google';
+    entry.status = response.status;
+    if (!response.ok || data?.error) {
+      const error = data?.error;
+      const status = response.status >= 400 ? response.status : 502;
+      const googleStatus = error?.status ?? error?.type;
+      entry.googleStatus = typeof googleStatus === 'string' && /^[\w.-]{1,80}$/.test(googleStatus)
+        ? safeMessage(googleStatus, state.key) : null;
+      entry.googleMessage = safeMessage(error?.message ?? (typeof error === 'string' ? error : null), state.key);
+      entry.retryAfterSeconds = retryDelay(response.headers, error);
+      const message = entry.googleMessage || 'Google respondió sin un mensaje de error JSON.';
+      throw problem(status, 'GOOGLE_HTTP_' + status, message);
+    }
+    if (!object(data)) throw problem(502, 'BAD_GOOGLE_JSON', 'Google no devolvió un objeto JSON válido.');
+    return data;
+  } catch (cause) {
+    const err = cause?.status ? cause : problem(502, 'NETWORK_ERROR', 'Falló la conexión del Worker con Google.');
+    entry.status ??= err.status;
+    entry.code = err.code;
+    err.entry = entry;
+    throw err;
+  } finally {
+    entry.ms = Date.now() - start;
+  }
+}
+
+async function selectModels(env, state) {
+  const saved = catalogs.get(env);
+  if (saved?.expires > Date.now()) {
+    state.discovery = 'cache';
+    return saved.models;
+  }
+  state.discovery = 'live';
+  const end = Math.min(state.until, Date.now() + DISCOVERY_MS);
+  const found = new Set();
+  let token;
+  try {
+    for (let i = 0; i < 3; i++) {
+      const url = new URL(API);
+      url.searchParams.set('pageSize', '1000');
+      if (token) url.searchParams.set('pageToken', token);
+      const page = await google(state, null, url.href, end);
+      if (!Array.isArray(page.models) && page.models !== undefined)
+        throw problem(502, 'BAD_CATALOG', 'Google devolvió un catálogo inválido.');
+      for (const m of page.models || []) {
+        if (typeof m?.name === 'string' && m.name.startsWith('models/') &&
+            Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+          found.add(m.name.slice(7));
+      }
+      token = page.nextPageToken;
+      if (!token || PREFERRED.slice(0, 2).every(m => found.has(m))) break;
+    }
+  } catch (err) {
+    // Un fallo temporal del listado no debe inutilizar el chat. No eludir cuotas ni permisos.
+    if (err.status < 500 || err.entry?.retryAfterSeconds > 0 || !remaining(state.until)) throw err;
+    state.discovery = 'fallback';
+    const partial = PREFERRED.filter(m => found.has(m));
+    return partial.length ? partial : saved?.models || PREFERRED.slice(0, 2);
+  }
+  const models = PREFERRED.filter(m => found.has(m));
+  if (!models.length) throw problem(503, 'NO_COMPATIBLE_MODEL',
+    'El catálogo no ofrece un Flash estable permitido con generateContent. Revisa el acceso del proyecto y PREFERRED.');
+  catalogs.set(env, { models, expires: Date.now() + MODEL_TTL });
+  return models;
+}
+
+function normalize(data, entry) {
+  const candidate = data.candidates?.[0];
+  const reason = data.promptFeedback?.blockReason || candidate?.finishReason;
+  if (reason && reason !== 'STOP') {
+    const safe = /^[A-Z_]{1,50}$/.test(reason) ? reason : 'OTHER';
+    throw problem(safe === 'MAX_TOKENS' ? 502 : 422, 'GENERATION_STOPPED',
+      'Google interrumpió la respuesta (' + safe + '). No se aplicaron acciones.', { entry });
+  }
+  const parts = candidate?.content?.parts;
+  const text = Array.isArray(parts) ? parts.filter(p => !p?.thought && typeof p?.text === 'string')
+    .map(p => p.text).join('').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '') : '';
+  let result;
+  try { result = JSON.parse(text); } catch { /* Validación de la respuesta más abajo. */ }
+  if (typeof result?.reply !== 'string' || !result.reply.trim() ||
+      (result.actions != null && !object(result.actions)) ||
+      (result.actions?.nsvLog?.jean != null && typeof result.actions.nsvLog.jean !== 'string'))
+    throw problem(502, 'INVALID_COACH_JSON', 'Gemini no devolvió un JSON válido con reply y actions.', { entry });
+
+  // El HTML publicado solo lee candidates[0].content.parts[0].text.
+  const answer = JSON.stringify({ reply: result.reply.trim(), actions: result.actions ?? null });
   return {
-    'Access-Control-Allow-Origin': ALLOWED_ORIGINS.includes('*') ? '*' : (origin || '*'),
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
-    'Content-Type': 'application/json; charset=utf-8',
+    candidates: [{ content: { role: 'model', parts: [{ text: answer }] }, finishReason: 'STOP' }],
+    modelVersion: data.modelVersion || entry.model
   };
+}
+
+function modelError(err) {
+  return err.status === 404 || (err.status === 400 &&
+    /model .{0,100}(?:not found|not supported|unavailable|does not support)|not supported (?:by|for) (?:this |the )?model/i.test(err.message));
+}
+
+async function generate(env, state, payload) {
+  const models = await selectModels(env, state);
+  for (let i = 0; i < 2; i++) {
+    const model = models[i] || models[0];
+    try {
+      const data = await google(state, model, API + '/' + model + ':generateContent', state.until, payload);
+      return normalize(data, state.attempts.at(-1));
+    } catch (err) {
+      const missing = modelError(err);
+      const transient = [500, 502, 503, 504].includes(err.status) &&
+        (err.code?.startsWith('GOOGLE_HTTP_') || err.code === 'NETWORK_ERROR' || err.code === 'BAD_GOOGLE_JSON');
+      // No empezar cada mensaje por un modelo que acaba de fallar. En el
+      // siguiente arranque o al expirar esta pausa se vuelve a consultar la lista.
+      if (missing || transient || err.code === 'WORKER_TIMEOUT') {
+        const alternatives = models.filter(m => m !== model);
+        if (!i && alternatives.length && state.discovery !== 'fallback') {
+          catalogs.set(env, { models: alternatives, expires: Date.now() + (missing ? 300000 : 45000) });
+        } else {
+          catalogs.delete(env);
+        }
+      }
+      if (i || (!missing && !transient) || (missing && models.length === 1)) throw err;
+      const pause = Math.max((err.entry?.retryAfterSeconds || 0) * 1000,
+        missing ? 0 : 150 + Math.floor(Math.random() * 120));
+      if (remaining(state.until) < pause + 1200) throw err;
+      if (pause) await new Promise(resolve => setTimeout(resolve, pause));
+      if (state.signal?.aborted || remaining(state.until) < 1000) throw err;
+    }
+  }
 }
 
 export default {
   async fetch(request, env) {
-    const origin = request.headers.get('Origin') || '*';
-
-    // Responder preflight CORS
-    if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: corsHeaders(origin) });
-    }
-
-    if (request.method !== 'POST') {
-      return new Response(JSON.stringify({ error: 'Usa POST para hablar con el Coach.' }), {
-        status: 405,
-        headers: corsHeaders(origin),
-      });
-    }
-
-    if (!env.GEMINI_API_KEY) {
-      return new Response(JSON.stringify({ error: 'Falta configurar GEMINI_API_KEY en los Secrets del Worker.' }), {
-        status: 500,
-        headers: corsHeaders(origin),
-      });
-    }
-
+    const start = Date.now();
+    const path = new URL(request.url).pathname;
+    const requestId = crypto.randomUUID();
+    const headers = {
+      'Access-Control-Allow-Origin': ORIGIN, 'Vary': 'Origin',
+      'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Expose-Headers': 'X-Request-Id, X-Coach-Model, X-Coach-Version, Retry-After',
+      'Access-Control-Max-Age': '600', 'Cache-Control': 'no-store',
+      'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff',
+      'X-Request-Id': requestId, 'X-Coach-Version': VERSION
+    };
+    const json = (status, value) => new Response(JSON.stringify(value), { status, headers });
+    const state = { key: env.GEMINI_API_KEY?.trim(), attempts: [], discovery: null,
+      signal: request.signal, until: start + DEADLINE_MS };
+    const meta = () => ({ requestId, version: VERSION, elapsedMs: Date.now() - start,
+      discovery: state.discovery, attempts: state.attempts });
     try {
-      const payload = await request.json();
-
-      // Validación mínima de estructura
-      if (!payload || !Array.isArray(payload.contents)) {
-        return new Response(JSON.stringify({ error: 'El cuerpo debe incluir el arreglo "contents".' }), {
-          status: 400,
-          headers: corsHeaders(origin),
-        });
+      if (path === '/health' && request.method === 'GET') {
+        return json(state.key ? 200 : 503, { ok: !!state.key, version: VERSION, geminiTested: false,
+          deadlineMs: DEADLINE_MS, message: state.key ? 'Worker activo. La clave está configurada. No se llamó a Google.'
+            : 'Falta configurar GEMINI_API_KEY.' });
       }
-
-      const modelsToTry = [
-        'gemini-2.0-flash',
-        'gemini-2.5-flash-lite',
-        'gemini-2.5-flash',
-      ];
-
-      // Helper para construir generationConfig sin responseSchema si el modelo se satura
-      const baseGenConfig = payload.generationConfig || { responseMimeType: 'application/json' };
-      const lightGenConfig = { ...baseGenConfig };
-      delete lightGenConfig.responseSchema;
-
-      let lastStatus = 503;
-      let lastText = JSON.stringify({ error: 'Todos los modelos están ocupados en este momento.' });
-
-      for (const model of modelsToTry) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 20000);
-        try {
-          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
-          const upstreamRes = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            signal: controller.signal,
-            body: JSON.stringify({
-              contents: payload.contents,
-              systemInstruction: payload.systemInstruction,
-              generationConfig: lightGenConfig,
-            }),
-          });
-          const responseText = await upstreamRes.text();
-          if (upstreamRes.ok) {
-            return new Response(responseText, {
-              status: 200,
-              headers: corsHeaders(origin),
-            });
-          }
-          lastStatus = upstreamRes.status;
-          lastText = responseText;
-          if (upstreamRes.status === 400 || upstreamRes.status === 401 || upstreamRes.status === 403) {
-            return new Response(responseText, {
-              status: upstreamRes.status,
-              headers: corsHeaders(origin),
-            });
-          }
-        } catch (err) {
-          lastStatus = err?.name === 'AbortError' ? 504 : 503;
-          lastText = JSON.stringify({ error: err?.message || 'Timeout al conectar con Gemini' });
-        } finally {
-          clearTimeout(timer);
-        }
+      if (path !== '/') throw problem(404, 'ROUTE_NOT_FOUND', 'Usa POST / para el Coach o GET /health.');
+      if (request.method !== 'POST' && request.method !== 'OPTIONS')
+        throw problem(405, 'METHOD_NOT_ALLOWED', 'El Coach recibe POST /. Para verificar la versión abre /health.');
+      // CORS limita navegadores. No reemplaza autenticación ni límites de uso.
+      if (request.headers.get('Origin') !== ORIGIN)
+        throw problem(403, 'ORIGIN_DENIED', 'Abre el Coach desde su dirección de Netlify.');
+      if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+      if (!state.key) throw problem(500, 'MISSING_SECRET', 'Falta configurar GEMINI_API_KEY en Cloudflare.');
+      const payload = buildPayload(await readPayload(request, state.until));
+      const reply = await generate(env, state, payload);
+      headers['X-Coach-Model'] = state.attempts.at(-1).model;
+      return json(200, { ...reply, coach: meta() });
+    } catch (cause) {
+      const e = cause?.status && cause?.code ? cause : problem(500, 'WORKER_ERROR', 'Error interno del Worker.');
+      const attempt = e.entry;
+      const error = { code: e.code, status: e.status, source: attempt?.source || 'worker',
+        stage: attempt?.stage || (state.discovery ? 'selection' : 'request'), model: attempt?.model ?? null,
+        message: e.message, googleStatus: attempt?.googleStatus ?? null,
+        googleMessage: attempt?.googleMessage ?? null, retryAfterSeconds: attempt?.retryAfterSeconds ?? null };
+      if (error.model) headers['X-Coach-Model'] = error.model;
+      if (error.retryAfterSeconds != null) headers['Retry-After'] = String(error.retryAfterSeconds);
+      if (e.status >= 500 || attempt) {
+        // Nunca registrar la clave, el cuerpo, la foto ni el texto de la respuesta.
+        console.warn(JSON.stringify({ requestId, version: VERSION, elapsedMs: Date.now() - start,
+          stage: error.stage, status: error.status, model: error.model, code: error.code }));
       }
-
-      return new Response(lastText, {
-        status: lastStatus,
-        headers: corsHeaders(origin),
-      });
-    } catch (err) {
-      return new Response(
-        JSON.stringify({ error: 'Error interno en el Worker', detail: err?.message || String(err) }),
-        { status: 500, headers: corsHeaders(origin) }
-      );
+      return json(e.status, { error, ...meta() });
     }
-  },
+  }
 };
