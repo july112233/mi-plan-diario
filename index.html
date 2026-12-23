@@ -75,6 +75,39 @@
             transform: rotate(-90deg);
             transform-origin: 50% 50%;
         }
+        #weekly-metrics button {
+            min-height: 38px; font-weight: 600; font-size: 11px; color: #475569;
+            border-radius: 12px;
+        }
+        #weekly-metrics button[aria-pressed="true"] {
+            color: #6d28d9; background: white; box-shadow: 0 1px 4px #0f172a12;
+        }
+        #weekly-chart button {
+            display: flex; align-items: center; flex-direction: column; gap: 4px;
+            padding: 6px 0; border-radius: 12px; color: #475569; font-size: 11px;
+            font-variant-numeric: tabular-nums; min-width: 0;
+        }
+        #weekly-chart button[aria-pressed="true"] { background: #f5f3ff; color: #6d28d9; }
+        #weekly-chart .bar {
+            display: flex; align-items: flex-end; height: 76px; width: 50%; max-width: 23px;
+            background: #f1f5f9; border-radius: 8px; overflow: hidden;
+        }
+        #weekly-chart .bar i { width: 100%; border-radius: 8px; }
+        #monthly-calendar-grid button {
+            min-height: 41px; border-radius: 12px; font-weight: 600; font-size: 13px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 3px; padding-top: 5px; color: #334155; background: #f8fafc;
+        }
+        #monthly-calendar-grid button[aria-current="date"] { color: #6d28d9; box-shadow: inset 0 0 0 1.5px #a78bfa; }
+        #monthly-calendar-grid button[aria-pressed="true"] { background: #7c3aed; color: white; box-shadow: none; }
+        #monthly-calendar-grid .day-dot { width: 5px; height: 5px; border-radius: 50%; }
+        #monthly-calendar-grid button[aria-pressed="true"] .day-dot.filled { background: white; }
+        #day-detail { scroll-margin: 110px 0 100px; overflow-wrap: anywhere; }
+        #tab-progreso button { touch-action: manipulation; }
+        @media (max-width: 360px) {
+            #weekly-metrics button, #weekly-chart button { font-size: 10px; }
+            #calendar-month-label { font-size: 13px; }
+        }
     </style>
 </head>
 <body class="text-slate-800 antialiased selection:bg-lavender-100 selection:text-lavender-700">
@@ -336,14 +369,52 @@
             <!-- ================= TAB 3: PROGRESO ================= -->
             <section id="tab-progreso" class="tab-panel hidden space-y-4 animate-fade-up">
 
-                <!-- Body Profile & Projected Weight Goal Card -->
+                <div class="bg-white rounded-[24px] p-4 shadow-card border border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h3 id="weekly-title" class="font-display font-bold text-base text-slate-900">Últimos 7 días</h3>
+                            <p id="weekly-dates" class="text-xs text-slate-500"></p>
+                        </div>
+                        <span id="weekly-avg-badge" class="shrink-0 text-xs font-bold text-center px-2.5 py-1.5 rounded-2xl bg-lavender-50 text-lavender-600"></span>
+                    </div>
+                    <div id="weekly-metrics" role="group" aria-label="Qué mostrar en la gráfica" class="grid grid-cols-4 gap-0.5 rounded-2xl p-1 bg-slate-100">
+                        <button type="button" data-metric="habits">Hábitos</button>
+                        <button type="button" data-metric="water">Agua</button>
+                        <button type="button" data-metric="food">Comidas</button>
+                        <button type="button" data-metric="sleep">Sueño</button>
+                    </div>
+                    <div id="weekly-chart" class="grid grid-cols-7 gap-0.5" role="group" aria-label="Datos diarios"></div>
+                    <p id="weekly-note" class="text-[11px] leading-relaxed text-slate-500"></p>
+                </div>
+
+                <div id="progress-calendar" class="bg-white rounded-[24px] p-4 shadow-card border border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between gap-1">
+                        <h3 id="calendar-month-label" class="font-display font-bold text-[15px] text-slate-900 first-letter:uppercase" aria-live="polite">Calendario</h3>
+                        <div class="flex items-center gap-1">
+                            <button type="button" aria-label="Mes anterior" onclick="moveMonth(-1)" class="w-9 h-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-600">
+                                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            </button>
+                            <button id="calendar-today" type="button" onclick="selectProgressDay(getTodayKey())" class="h-10 px-2 bg-lavender-50 text-lavender-600 font-bold text-xs rounded-xl">Hoy</button>
+                            <button type="button" aria-label="Mes siguiente" onclick="moveMonth(1)" class="w-9 h-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-600">
+                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-7 gap-0.5 text-center text-[11px] font-bold text-slate-500" aria-hidden="true">
+                        <span>Lu</span><span>Ma</span><span>Mi</span><span>Ju</span><span>Vi</span><span>Sá</span><span>Do</span>
+                    </div>
+                    <div id="monthly-calendar-grid" class="grid grid-cols-7 gap-0.5" role="group" aria-labelledby="calendar-month-label"></div>
+                    <p class="text-[11px] text-slate-500 text-center">Toca una fecha. Los puntos indican días con registros.</p>
+                    <div id="day-detail" class="border-t border-slate-100 pt-3 space-y-3 text-sm text-slate-700 break-words" role="region" aria-live="polite" aria-label="Detalle del día"></div>
+                </div>
+
+                <!-- Mediciones y perfil -->
                 <div class="bg-white rounded-[24px] p-5 shadow-card border border-slate-100 space-y-4">
                     <div class="flex items-center justify-between">
                         <div>
-                            <h3 class="font-display font-bold text-base text-slate-900">Mi perfil y proyección</h3>
-                            <p class="text-xs text-slate-500">Se ajusta según tu constancia diaria</p>
+                            <h3 class="font-display font-bold text-base text-slate-900">Mi peso y perfil</h3>
+                            <p class="text-xs text-slate-500">Al cambiar «Actual» se guarda el peso de hoy.</p>
                         </div>
-                        <span id="weight-eta-badge" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-lavender-50 text-lavender-600">Calculando...</span>
                     </div>
 
                     <div class="grid grid-cols-3 gap-2">
@@ -353,7 +424,7 @@
                         </div>
                         <div class="bg-sky-50/70 rounded-2xl p-2.5 border border-sky-100">
                             <label for="prof-current" class="block text-[10px] font-bold text-sky-500 uppercase">Actual (kg)</label>
-                            <input id="prof-current" type="number" step="0.1" onchange="saveProfile()" class="w-full bg-transparent font-display font-extrabold text-base text-sky-700 outline-none mt-0.5">
+                            <input id="prof-current" type="number" inputmode="decimal" step="0.1" onchange="saveProfile(true)" class="w-full bg-transparent font-display font-extrabold text-base text-sky-700 outline-none mt-0.5">
                         </div>
                         <div class="bg-mint-50/70 rounded-2xl p-2.5 border border-mint-100">
                             <label for="prof-target" class="block text-[10px] font-bold text-mint-600 uppercase">Meta (kg)</label>
@@ -361,7 +432,12 @@
                         </div>
                     </div>
 
-                    <!-- Dynamic Projected Weight Chart (SVG) -->
+                    <button type="button" id="record-weight" onclick="saveProfile(true)" class="w-full rounded-2xl bg-lavender-50 px-3 py-3 text-sm text-lavender-600 font-bold">Registrar peso de hoy</button>
+                    <div id="weight-history" aria-live="polite"></div>
+                    <details id="weight-simulation" class="border-t border-slate-100 pt-3">
+                        <summary class="cursor-pointer text-sm font-bold text-slate-700 py-1">Ver proyección orientativa</summary>
+                        <p class="text-xs text-slate-500 my-2">Esta simulación usa las metas y el agua de los últimos 7 días. El peso real solo cambia cuando lo registras.</p>
+                        <span id="weight-eta-badge" class="inline-block mb-1 text-[11px] font-bold px-2 py-1 rounded-full bg-lavender-50 text-lavender-600"></span>
                     <div class="bg-gradient-to-b from-slate-50/80 to-white rounded-2xl p-3 border border-slate-100">
                         <div id="weight-chart-container" class="w-full"></div>
                         <div class="flex items-center justify-between text-[11px] text-slate-500 mt-2 px-1">
@@ -369,40 +445,7 @@
                             <span id="weight-chart-eta-date" class="font-bold text-mint-600">Meta: --</span>
                         </div>
                     </div>
-                </div>
-                
-                <!-- Weekly Consistency Bar Chart -->
-                <div class="bg-white rounded-[24px] p-5 shadow-card border border-slate-100">
-                    <div class="flex items-center justify-between mb-4">
-                        <div>
-                            <h3 class="font-display font-bold text-base text-slate-900">Últimos 7 días</h3>
-                            <p class="text-xs text-slate-500">Porcentaje de metas cumplidas</p>
-                        </div>
-                        <span id="weekly-avg-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-mint-50 text-mint-600">0% prom.</span>
-                    </div>
-                    <div id="weekly-chart" class="grid grid-cols-7 gap-2 items-end h-28 pt-4">
-                        <!-- Bars injected by JS -->
-                    </div>
-                </div>
-
-                <!-- Monthly Visual Calendar -->
-                <div class="bg-white rounded-[24px] p-5 shadow-card border border-slate-100 space-y-3">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <h3 class="font-display font-bold text-base text-slate-900">Calendario del mes</h3>
-                            <p id="calendar-month-label" class="text-xs text-slate-500 capitalize">Mes actual</p>
-                        </div>
-                        <div class="flex items-center gap-1.5 text-[10px] font-semibold text-slate-400">
-                            <span class="w-2 h-2 rounded-full bg-mint-500 inline-block"></span>80%+
-                            <span class="w-2 h-2 rounded-full bg-sky-400 inline-block ml-1"></span>40%+
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-400">
-                        <span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>
-                    </div>
-                    <div id="monthly-calendar-grid" class="grid grid-cols-7 gap-1.5">
-                        <!-- Days injected by JS -->
-                    </div>
+                    </details>
                 </div>
 
                 <!-- Achievements / Medals -->
@@ -774,6 +817,7 @@
 
         let storageSnapshot = null, storageLocked = false;
         let state = loadState();
+        rememberPlans();
 
         function loadState() {
             try {
@@ -783,6 +827,7 @@
                 const parsed = JSON.parse(raw);
                 if (!parsed.goals) parsed.goals = JSON.parse(JSON.stringify(DEFAULT_GOALS));
                 if (!parsed.history) parsed.history = {};
+                if (!parsed.dayPlans || typeof parsed.dayPlans!=='object' || Array.isArray(parsed.dayPlans)) parsed.dayPlans={};
                 if (!parsed.nsvLogs) parsed.nsvLogs = [];
                 if (!parsed.foodLogs) parsed.foodLogs = [];
                 if (!parsed.sleepLogs) parsed.sleepLogs = [];
@@ -807,6 +852,7 @@
                     showToast('⚠️','No se guardó. Abre de nuevo la página para revisar el diario.');
                     return false;
                 }
+                rememberPlans();
                 const next=JSON.stringify(state);
                 localStorage.setItem(STORAGE_KEY,next);
                 if (localStorage.getItem(STORAGE_KEY)!==next) throw Error();
@@ -829,19 +875,33 @@
         /* =========================================================
            2. PROGRESS & STREAK CALCULATION
         ========================================================= */
-        function getCompletionForDate(dateKey) {
-            const activeGoals = state.goals.filter(g => g.active);
-            const totalItems = activeGoals.length + 1;
-            if (totalItems === 0) return 0;
-
-            const entry = state.history[dateKey] || { water: 0, completedIds: [] };
-            let score = 0;
-            activeGoals.forEach(g => {
-                if (entry.completedIds && entry.completedIds.includes(g.id)) score += 1;
-            });
-            const waterRatio = Math.min(1, (entry.water || 0) / 8);
-            score += waterRatio;
-            return Math.round((score / totalItems) * 100);
+        // Congela las metas del día para que un cambio posterior no reescriba el pasado.
+        function currentPlan() {
+            return { cup:state.cupSizeMl, goals:state.goals.filter(g=>g.active).map(({id,title})=>({id,title})) };
+        }
+        function rememberPlans() {
+            const today=getTodayKey(), plan=currentPlan();
+            state.dayPlans ||= {};
+            for (const [key,entry] of Object.entries(state.history)) {
+                if (key!==today && state.dayPlans[key]) continue;
+                if (entry?.waterMl>0 || entry?.water>0 || entry?.completedIds?.length) state.dayPlans[key]=plan;
+                else if (key===today) delete state.dayPlans[key];
+            }
+        }
+        function planOn(key) {
+            return key!==getTodayKey() && state.dayPlans?.[key] || currentPlan();
+        }
+        function dailyHabits(key) {
+            const e=state.history[key] || {};
+            const {cup,goals}=planOn(key);
+            const ml=Math.max(0,e.waterMl ?? (e.water||0)*cup);
+            const done=goals.filter(g=>e.completedIds?.includes(g.id));
+            const score=100*(done.length + Math.min(1,ml/(8*cup)))/(goals.length+1);
+            const pct=score===100?100:Math.min(99,Math.round(score));
+            return {ml,pct,goals,done,hasHabits:ml>0 || done.length>0};
+        }
+        function getCompletionForDate(key) {
+            return dailyHabits(key).pct;
         }
 
         function calculateStreak() {
@@ -908,12 +968,12 @@
 
         function renderWater() {
             const entry = getTodayEntry();
-            const count = entry.water || 0;
-            const cap = state.cupSizeMl || 250;
-            const ml = typeof entry.waterMl === 'number' ? entry.waterMl : count * cap;
+            const cap=state.cupSizeMl;
+            const ml=entry.waterMl ?? (entry.water||0)*cap;
+            const count=ml/cap;
 
             const countEl = document.getElementById('water-count-text');
-            if (countEl) countEl.innerText = count;
+            if (countEl) countEl.innerText = prettyNumber(count);
 
             const mlEl = document.getElementById('water-ml-text');
             if (mlEl) mlEl.innerText = `${ml} ml`;
@@ -1056,51 +1116,210 @@
             });
         }
 
-        function renderMonthlyCalendar() {
-            const grid = document.getElementById('monthly-calendar-grid');
-            const label = document.getElementById('calendar-month-label');
-            if (!grid || !label) return;
-            grid.innerHTML = '';
+        let progressDay=getTodayKey(), progressToday=progressDay, progressMetric='habits';
+        const dayDate = key => new Date(key+'T12:00:00Z');
+        const dateText = (key,options) => dayDate(key).toLocaleDateString('es-CO',{timeZone:'UTC',...options});
+        const fullDay = key => dateText(key,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+        const prettyNumber = n => Number(n.toFixed(2)).toString().replace('.',',');
+        const metricInfo = {
+            habits: {unit:'%',color:'#8b5cf6',label:'Metas cumplidas y avance de agua'},
+            water: {unit:' ml',color:'#0ea5e9',label:'Agua registrada en mililitros'},
+            food: {unit:'',color:'#fb836d',label:'Cantidad de comidas registradas'},
+            sleep: {unit:' h',color:'#14b8a6',label:'Horas de sueño registradas'}
+        };
 
-            const now = new Date();
-            const year = now.getFullYear();
-            const month = now.getMonth();
-            label.innerText = now.toLocaleDateString('es-CO', { month: 'long', year: 'numeric' });
+        function dayData(key) {
+            const habits=dailyHabits(key);
+            const onDate = row => row.dateKey===key;
+            const foods=state.foodLogs.filter(onDate);
+            const sleeps=state.sleepLogs.filter(onDate);
+            const signs=state.nsvLogs.filter(onDate);
+            const kg=state.weightByDate?.[key];
+            const hours=sleeps.reduce((sum,r)=>sum+(Number(r.hours)||0),0);
+            const hasData=Boolean(foods.length || sleeps.length || signs.length || kg || habits.hasHabits);
+            return {key,...habits,foods,sleeps,signs,kg,hours,hasData,
+                values:{habits:habits.hasHabits?habits.pct:null,water:habits.ml||null,food:foods.length||null,sleep:hours||null}};
+        }
 
-            const firstDay = new Date(year, month, 1);
-            const startOffset = (firstDay.getDay() + 6) % 7;
-            const daysInMonth = new Date(year, month + 1, 0).getDate();
-            const todayKey = getTodayKey();
-
-            for (let i = 0; i < startOffset; i++) {
-                const empty = document.createElement('div');
-                grid.appendChild(empty);
+        function moveMonth(offset) {
+            const d=dayDate(progressDay);
+            const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+offset+1,0,12));
+            last.setUTCDate(Math.min(d.getUTCDate(),last.getUTCDate()));
+            selectProgressDay(last.toISOString().slice(0,10),false);
+        }
+        function selectProgressDay(key,showDetail=true) {
+            progressDay=key;
+            renderProgressDates();
+            if (!showDetail) return;
+            const panel=document.getElementById('day-detail');
+            const box=panel.getBoundingClientRect();
+            const bottom=window.innerHeight-94;
+            const top=document.getElementById('main-header').getBoundingClientRect().bottom+8;
+            const move=Math.min(box.top-top,box.bottom-bottom);
+            if (move>0 || box.top<top) window.scrollBy({top:box.top<top?box.top-top:move,behavior:'auto'});
+        }
+        function renderProgressDates() {
+            const cache=new Map();
+            function data(key) {
+                if (!cache.has(key)) cache.set(key,dayData(key));
+                return cache.get(key);
             }
+            renderWeek(data);
+            renderMonthlyCalendar(data);
+            renderDayDetail(data(progressDay));
+        }
+        function renderWeek(data) {
+            const today=getTodayKey();
+            // Bloques de siete días desde hoy. Una barra pulsada conserva la semana visible.
+            const daysAgo=Math.max(0,Math.round((dayDate(today)-dayDate(progressDay))/86400000));
+            const end=shiftDay(today,-7*Math.floor(daysAgo/7));
+            const week=Array.from({length:7},(_,i)=>data(shiftDay(end,i-6)));
+            const metric=progressMetric, info=metricInfo[metric];
+            const values=week.map(d=>d.values[metric]).filter(v=>v!==null);
+            const sum=values.reduce((a,b)=>a+b,0);
+            const max=metric==='habits'?100:Math.max(1,...values);
+            const chart=document.getElementById('weekly-chart');
+            document.getElementById('weekly-title').textContent=end===today?'Últimos 7 días':'Resumen semanal';
+            const start=week[0].key;
+            const startLabel=start.slice(0,7)===end.slice(0,7)?Number(start.slice(-2)):dateTag(start);
+            document.getElementById('weekly-dates').textContent=startLabel+' – '+dateTag(end)+' · '+end.slice(0,4);
+            document.querySelectorAll('#weekly-metrics button').forEach(btn=>{
+                btn.setAttribute('aria-pressed',String(btn.dataset.metric===metric));
+                btn.onclick=()=>{progressMetric=btn.dataset.metric;renderWeek(dayData);};
+            });
+            let badge='Sin datos';
+            if (values.length) {
+                const avg=sum/values.length;
+                badge=metric==='food'?sum+(sum===1?' comida':' comidas'):
+                    'Prom. '+prettyNumber(metric==='sleep'?Math.round(avg*10)/10:Math.round(avg))+info.unit;
+            }
+            document.getElementById('weekly-avg-badge').textContent=badge;
+            const summary=metric==='food'?'Total de la semana.':values.length?'Promedio de '+values.length+(values.length===1?' día con datos.':' días con datos.'):'';
+            document.getElementById('weekly-note').textContent=info.label+'. '+summary+' El guion indica que faltan datos.';
+            chart.replaceChildren();
+            week.forEach(d=>{
+                const v=d.values[metric];
+                const value=v===null?'—':prettyNumber(v)+(metric==='habits'?'%':'');
+                const btn=document.createElement('button');
+                btn.type='button';
+                btn.dataset.date=d.key;
+                btn.setAttribute('aria-pressed',String(d.key===progressDay));
+                btn.setAttribute('aria-label',fullDay(d.key)+', '+(v===null?'sin registro':prettyNumber(v)+(metric==='food'?(v===1?' comida':' comidas'):info.unit)));
+                btn.innerHTML='<strong>'+value+'</strong><span class="bar"><i></i></span><span>'+
+                    dateText(d.key,{weekday:'short'}).slice(0,2)+'</span><b>'+Number(d.key.slice(-2))+'</b>';
+                const fill=btn.querySelector('i');
+                fill.style.height=(v===null?0:v/max*100)+'%';
+                fill.style.backgroundColor=info.color;
+                btn.onclick=()=>selectProgressDay(d.key);
+                chart.appendChild(btn);
+            });
+        }
+        function renderMonthlyCalendar(data) {
+            const grid=document.getElementById('monthly-calendar-grid');
+            const first=progressDay.slice(0,8)+'01';
+            const date=dayDate(first);
+            const offset=(date.getUTCDay()+6)%7;
+            const days=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate();
+            const today=getTodayKey();
+            const focused=grid.contains(document.activeElement);
+            document.getElementById('calendar-month-label').textContent=dateText(first,{month:'long',year:'numeric'});
+            grid.replaceChildren();
+            for (let i=0;i<offset;i++) grid.appendChild(document.createElement('span'));
+            for (let i=0;i<days;i++) {
+                const key=shiftDay(first,i), d=data(key);
+                const btn=document.createElement('button');
+                btn.type='button';
+                btn.dataset.date=key;
+                btn.setAttribute('aria-label',fullDay(key)+(d.hasData?', con registros':key>today?', fecha futura':', sin registros'));
+                btn.setAttribute('aria-pressed',String(key===progressDay));
+                if (key===today) btn.setAttribute('aria-current','date');
+                btn.textContent=String(i+1);
+                const dot=document.createElement('span');
+                dot.className='day-dot'+(d.hasData?' filled '+(d.pct>=80?'bg-mint-500':d.pct>=40?'bg-sky-400':'bg-lavender-400'):'');
+                btn.appendChild(dot);
+                btn.onclick=()=>selectProgressDay(key);
+                grid.appendChild(btn);
+            }
+            if (focused) grid.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+        }
 
-            for (let day = 1; day <= daysInMonth; day++) {
-                const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-                const pct = getCompletionForDate(key);
-                const isToday = key === todayKey;
-
-                const cell = document.createElement('div');
-                cell.className = `aspect-square rounded-xl flex flex-col items-center justify-center text-[11px] font-bold transition ${
-                    isToday ? 'ring-2 ring-lavender-400 bg-lavender-50 text-lavender-700' : 'bg-slate-50 text-slate-600'
-                }`;
-                const hasRecords=state.foodLogs.some(r=>r.dateKey===key) || state.sleepLogs.some(r=>r.dateKey===key);
-                const dotColor = pct >= 80
-                    ? 'bg-mint-500'
-                    : pct >= 40
-                        ? 'bg-sky-400'
-                        : pct > 0 || hasRecords
-                            ? 'bg-coral-400'
-                            : 'bg-transparent';
-                cell.innerHTML = `
-                    <span>${day}</span>
-                    <span class="w-1.5 h-1.5 rounded-full mt-0.5 ${dotColor}"></span>
-                `;
-                grid.appendChild(cell);
+        function renderDayDetail(day) {
+            const box=document.getElementById('day-detail');
+            box.replaceChildren();
+            box.dataset.date=day.key;
+            function add(tag,text,css,parent=box) {
+                const el=document.createElement(tag);
+                el.className=css;
+                el.textContent=text;
+                parent.appendChild(el);
+                return el;
+            }
+            add('h4',fullDay(day.key),'first-letter:uppercase font-display font-bold text-slate-900');
+            if (day.key>getTodayKey() || !day.hasData) {
+                add('p',day.key>getTodayKey()?'Esta fecha todavía no ha llegado.':'No hay registros guardados para este día.',
+                    'text-xs text-slate-500 bg-slate-50 rounded-xl px-3 py-3');
+                return;
+            }
+            const tiles=add('div','','grid grid-cols-3 gap-1.5');
+            for (const [title,value] of [['Agua',day.ml?day.ml+' ml':'—'],['Comidas',day.foods.length||'—'],['Sueño',day.hours?prettyNumber(day.hours)+' h':'—']]) {
+                const tile=add('div','','text-center py-2.5 rounded-2xl bg-slate-50',tiles);
+                add('p',title,'text-[11px] text-slate-500',tile);
+                add('p',value,'font-bold text-slate-800 text-[13px]',tile);
+            }
+            const label='text-[11px] font-bold text-slate-500 uppercase tracking-wide';
+            const line='text-xs leading-relaxed text-slate-700';
+            if (day.hasHabits) {
+                const goals=add('div','','space-y-1.5');
+                add('p','Hábitos · '+day.pct+'%','font-bold text-xs text-lavender-600',goals);
+                add('p',day.done.length+' de '+day.goals.length+' metas cumplidas · Agua '+day.ml+' de '+planOn(day.key).cup*8+' ml',line,goals);
+                for (const g of day.done) add('p','✓ '+g.title,line,goals);
+            }
+            if (day.foods.length) {
+                const group=add('div','','space-y-2');
+                const estimates=day.foods.filter(f=>Number(f.calories)>0);
+                const total=Math.round(estimates.reduce((sum,f)=>sum+Number(f.calories),0));
+                const suffix=estimates.length?' · ~'+total+' kcal'+(estimates.length<day.foods.length?' (parcial)':''):'';
+                add('p','Comidas'+suffix,label,group);
+                for (const f of day.foods) {
+                    const row=add('div','','flex items-center gap-2.5',group);
+                    if (/^data:image\/(?:png|jpeg|webp);base64,/i.test(f.imageDataUrl||'')) {
+                        const img=add('img','','w-12 h-12 object-cover rounded-xl shrink-0',row);
+                        img.alt='Foto de '+(f.meal||'comida');
+                        img.src=f.imageDataUrl;
+                    }
+                    const detail=add('div','','min-w-0',row);
+                    add('p',(f.meal||'Comida')+(Number(f.calories)>0?' · ~'+Math.round(f.calories)+' kcal':''),'font-semibold text-xs',detail);
+                    add('p',f.text,line,detail);
+                }
+            }
+            if (day.sleeps.length) {
+                const group=add('div','','space-y-1');
+                add('p','Sueño',label,group);
+                for (const s of day.sleeps) add('p',(s.bedTime && s.wakeTime?s.bedTime+' – '+s.wakeTime+' · ':'')+prettyNumber(Number(s.hours))+' h',line,group);
+            }
+            if (day.kg) add('p','Peso registrado · '+prettyNumber(day.kg)+' kg','text-xs font-semibold text-sky-700');
+            if (day.signs.length) {
+                const group=add('div','','space-y-1');
+                add('p','Señales sin báscula',label,group);
+                for (const log of day.signs) {
+                    const pieces=[log.jean && log.jean!=='—'?'Jean '+log.jean:'',
+                        Number(log.energy)?'Energía '+log.energy+'/5':'', Number(log.bloat)?'Hinchazón '+log.bloat+'/5':'',
+                        log.waist?'Cintura '+log.waist+' cm':''];
+                    add('p',pieces.filter(Boolean).join(' · '),line,group);
+                }
             }
         }
+
+        function refreshDate() {
+            const today=getTodayKey();
+            if (progressToday===today) return;
+            if (progressDay===progressToday) progressDay=today;
+            progressToday=today;
+            renderHeader(); renderWater(); renderDailyGoals(); renderProgreso();
+        }
+        window.addEventListener('pageshow',refreshDate);
+        document.addEventListener('visibilitychange',()=>{if (!document.hidden) refreshDate();});
+        setInterval(()=>{if (!document.hidden) refreshDate();},30000);
 
         function renderBadges() {
             const grid = document.getElementById('badges-grid');
@@ -1109,7 +1328,7 @@
 
             const todayEntry = getTodayEntry();
             const streak = calculateStreak();
-            const anyDay8Water = Object.values(state.history).some(h => (h.water || 0) >= 8);
+            const anyDay8Water = Object.keys(state.history).some(k=>dailyHabits(k).ml>=8*planOn(k).cup);
             const anyDay50 = getCompletionForDate(getTodayKey()) >= 50 || streak >= 1;
             const noMiloToday = todayEntry.completedIds.includes('g1');
             const anyNoMilo = noMiloToday || Object.values(state.history).some(h => Array.isArray(h.completedIds) && h.completedIds.includes('g1'));
@@ -1333,32 +1552,7 @@
 
         function renderProgreso() {
             renderWeightProjection();
-            const chart = document.getElementById('weekly-chart');
-            const avgBadge = document.getElementById('weekly-avg-badge');
-            if (chart && avgBadge) {
-                chart.innerHTML = '';
-                const today = new Date();
-                let sum = 0;
-                for (let i = 6; i >= 0; i--) {
-                    const d = new Date(today);
-                    d.setDate(today.getDate() - i);
-                    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-                    const pct = getCompletionForDate(key);
-                    sum += pct;
-                    const dayName = d.toLocaleDateString('es-CO', { weekday: 'narrow' }).toUpperCase();
-                    const col = document.createElement('div');
-                    col.className = 'flex flex-col items-center gap-1.5 h-full justify-end';
-                    const barColor = pct >= 80 ? 'bg-mint-500' : pct >= 40 ? 'bg-sky-400' : pct > 0 ? 'bg-coral-400' : 'bg-slate-100';
-                    col.innerHTML = `
-                        <div class="w-full max-w-[24px] rounded-t-xl transition-all duration-500 ${barColor}" style="height: ${Math.max(8, pct)}%"></div>
-                        <span class="text-[10px] font-bold text-slate-400">${dayName}</span>
-                    `;
-                    chart.appendChild(col);
-                }
-                avgBadge.innerText = `${Math.round(sum / 7)}% prom.`;
-            }
-
-            renderMonthlyCalendar();
+            renderProgressDates();
             renderBadges();
             renderFoodLogs();
             renderSleepLogs();
@@ -1386,17 +1580,71 @@
             window.lucide?.createIcons();
         }
 
-        function saveProfile() {
-            const h = parseFloat(document.getElementById('prof-height').value);
-            const c = parseFloat(document.getElementById('prof-current').value);
-            const t = parseFloat(document.getElementById('prof-target').value);
-            if (!state.profile) state.profile = { heightCm: 158, currentWeightKg: 62, targetWeightKg: 55 };
-            if (!isNaN(h) && h > 100 && h < 230) state.profile.heightCm = Math.round(h);
-            if (!isNaN(c) && c > 30 && c < 250) state.profile.currentWeightKg = Math.round(c * 10) / 10;
-            if (!isNaN(t) && t > 30 && t < 250) state.profile.targetWeightKg = Math.round(t * 10) / 10;
-            saveState();
+        function saveProfile(measured=false) {
+            const read=id=>Number(document.getElementById(id).value);
+            const h=read('prof-height'), c=read('prof-current'), t=read('prof-target');
+            if (!(h>100 && h<230 && c>30 && c<250 && t>30 && t<250)) {
+                showToast('⚠️','Revisa los valores del perfil antes de guardar.');
+                return;
+            }
+            const prev=state.profile, weights=state.weightByDate, today=getTodayKey();
+            state.profile={...prev,heightCm:Math.round(h),currentWeightKg:Math.round(c*10)/10,targetWeightKg:Math.round(t*10)/10};
+            if (measured) state.weightByDate={...weights,[today]:state.profile.currentWeightKg};
+            if (!saveState()) {
+                state.profile=prev; state.weightByDate=weights;
+                return;
+            }
             renderWeightProjection();
-            showToast('📊', 'Perfil y proyección actualizados');
+            if (measured) renderProgressDates();
+            showToast('✓',measured?'Peso de hoy guardado.':'Perfil actualizado.');
+        }
+
+        function renderWeightHistory() {
+            const root=document.getElementById('weight-history');
+            const measurements=Object.entries(state.weightByDate||{}).filter(([key,kg])=>
+                /^\d{4}-\d{2}-\d{2}$/.test(key) && key<=getTodayKey() && Number.isFinite(kg) && kg>0
+            ).sort(([a],[b])=>a.localeCompare(b)).slice(-10);
+            const count=measurements.length;
+            const latest=measurements[count-1];
+            document.getElementById('record-weight').textContent=latest?.[0]===getTodayKey()?'Actualizar peso de hoy':'Registrar peso de hoy';
+            root.replaceChildren();
+            const description=document.createElement('p');
+            description.className='text-xs leading-relaxed text-slate-600';
+            root.appendChild(description);
+            if (!count) {
+                description.textContent='Registra tu primer peso para empezar el historial. El valor del perfil solo se incluye cuando lo confirmas o lo cambias.';
+                return;
+            }
+            description.textContent='Última medición · '+dateTag(latest[0])+' · '+prettyNumber(latest[1])+' kg';
+            if (count===1) {
+                description.textContent+='. Con otra fecha verás la curva.';
+                return;
+            }
+            const first=measurements[0];
+            const range=dayDate(latest[0])-dayDate(first[0]);
+            const weights=measurements.map(([,kg])=>kg);
+            const low=Math.min(...weights), high=Math.max(...weights);
+            const x=key=>32+236*(dayDate(key)-dayDate(first[0]))/range;
+            const y=kg=>55-54*(kg-(low+high)/2)/Math.max(1,high-low);
+            const points=measurements.map(([key,kg])=>x(key)+','+y(kg)).join(' ');
+            const dots=measurements.map(([key,kg])=>'<circle cx="'+x(key)+'" cy="'+y(kg)+'" r="4" fill="#7c3aed" stroke="#fff" stroke-width="1.5"><title>'+dateTag(key)+' · '+prettyNumber(kg)+' kg</title></circle>').join('');
+            const caption=measurements.map(([key,kg])=>dateTag(key)+' · '+prettyNumber(kg)+' kg').join(', ');
+            root.insertAdjacentHTML('beforeend','<svg role="img" aria-label="'+caption+'" viewBox="0 0 300 116" class="w-full mt-1">'+
+                '<path stroke="#e2e8f0" stroke-dasharray="4 4" d="M20 28 H280 M20 55 H280 M20 82 H280"/>'+
+                '<polyline points="'+points+'" stroke="#8b5cf6" stroke-width="2.5" stroke-linejoin="round" fill="none"/>'+dots+
+                '<g text-anchor="middle" font-size="11" font-weight="700" fill="#6d28d9">'+
+                [first,latest].map(([key,kg])=>'<text x="'+x(key)+'" y="'+(y(kg)-10)+'">'+prettyNumber(kg)+' kg</text><text x="'+x(key)+'" y="110" fill="#64748b">'+dateTag(key)+'</text>').join('')+
+                '</g></svg>');
+            const more=document.createElement('details');
+            more.className='mt-2 text-xs text-slate-600';
+            more.innerHTML='<summary class="font-semibold cursor-pointer text-lavender-600 py-1">Ver las últimas '+count+' mediciones</summary>';
+            for (const [key,kg] of measurements.reverse()) {
+                const item=document.createElement('p');
+                item.className='py-1.5';
+                item.textContent=dateText(key,{day:'numeric',month:'long',year:'numeric'})+' · '+prettyNumber(kg)+' kg';
+                more.appendChild(item);
+            }
+            root.appendChild(more);
         }
 
         function renderWeightProjection() {
@@ -1406,9 +1654,10 @@
             const hEl = document.getElementById('prof-height');
             const cEl = document.getElementById('prof-current');
             const tEl = document.getElementById('prof-target');
-            if (hEl) hEl.value = prof.heightCm;
-            if (cEl) cEl.value = prof.currentWeightKg;
-            if (tEl) tEl.value = prof.targetWeightKg;
+            if (hEl!==document.activeElement) hEl.value=prof.heightCm;
+            if (cEl!==document.activeElement) cEl.value=prof.currentWeightKg;
+            if (tEl!==document.activeElement) tEl.value=prof.targetWeightKg;
+            renderWeightHistory();
 
             const today = new Date();
             let sumPct = 0;
@@ -1482,6 +1731,7 @@
            4. USER ACTIONS
         ========================================================= */
         function switchTab(tabName) {
+            refreshDate();
             activeTabName = tabName;
             document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
             const target = document.getElementById(`tab-${tabName}`);
@@ -1500,27 +1750,43 @@
             window.lucide?.createIcons();
         }
 
-        function updateWater(delta) {
-            const entry = getTodayEntry();
-            const cap = state.cupSizeMl || 250;
-            const prevMl = typeof entry.waterMl === 'number' ? entry.waterMl : (entry.water || 0) * cap;
-            entry.waterMl = Math.max(0, prevMl + delta * cap);
-            entry.water = Math.max(0, Math.min(8, Math.round(entry.waterMl / cap)));
-            saveState();
-            renderWater();
-            renderHeader();
-            renderDailyGoals();
-            if (delta > 0 && entry.water === 8) showToast('💧', '¡8 vasos completados! Tu cuerpo te ama.');
+        function setWater(entry,ml,cap) {
+            entry.waterMl=Math.max(0,Math.round(ml));
+            entry.water=Math.min(8,Math.floor(entry.waterMl/cap));
         }
 
-        function saveCupSize() {
-            const val = parseInt(document.getElementById('rem-cup-ml').value, 10);
-            if (!isNaN(val) && val >= 50 && val <= 1500) {
-                state.cupSizeMl = val;
-                saveState();
-                renderWater();
-                showToast('🥛', `Medida de vaso: ${val} ml`);
+        function changeToday(edit) {
+            const key=getTodayKey(), old=getTodayEntry(), oldCap=state.cupSizeMl, oldSOS=state.sosWins;
+            const entry={...old,completedIds:[...old.completedIds]};
+            state.history[key]=entry;
+            edit(entry,dailyHabits(key).ml);
+            if (!saveState()) {
+                state.history[key]=old;
+                state.cupSizeMl=oldCap;
+                state.sosWins=oldSOS;
+                rememberPlans();
+                return false;
             }
+            renderWater();
+            renderDailyGoals();
+            renderHeader();
+            if (activeTabName==='progreso') renderProgreso();
+            return true;
+        }
+        function updateWater(delta) {
+            const cap=state.cupSizeMl;
+            return changeToday((e,ml)=>setWater(e,ml+delta*cap,cap));
+        }
+        function saveCupSize() {
+            const input=document.getElementById('rem-cup-ml');
+            const val=Number(input.value);
+            if (!Number.isInteger(val) || val<50 || val>1500) {
+                input.value=state.cupSizeMl;
+                return showToast('⚠️','Elige una medida entre 50 y 1500 ml.');
+            }
+            if (changeToday((e,ml)=>{state.cupSizeMl=val;setWater(e,ml,val);})) {
+                showToast('🥛', 'Medida de vaso · '+val+' ml');
+            } else input.value=state.cupSizeMl;
         }
 
         /* Interactive Water Glass Drag Logic */
@@ -1552,18 +1818,11 @@
         }
 
         function confirmWaterGlass() {
-            const entry = getTodayEntry();
-            const cap = state.cupSizeMl || 250;
-            const addedMl = Math.round((currentGlassPct / 100) * cap);
-            const prevMl = typeof entry.waterMl === 'number' ? entry.waterMl : (entry.water || 0) * cap;
-            entry.waterMl = prevMl + addedMl;
-            entry.water = Math.min(8, Math.round(entry.waterMl / cap));
-            saveState();
+            const cap=state.cupSizeMl;
+            const addedMl=Math.round(currentGlassPct/100*cap);
+            if (!changeToday((e,ml)=>setWater(e,ml+addedMl,cap))) return;
             closeWaterGlassModal();
-            renderWater();
-            renderHeader();
-            renderDailyGoals();
-            showToast('💧', `+${addedMl} ml agregados`);
+            showToast('💧','+'+addedMl+' ml agregados');
         }
 
         function bindGlassDragEvents() {
@@ -1588,16 +1847,11 @@
         }
 
         function toggleGoal(id) {
-            const entry = getTodayEntry();
-            const idx = entry.completedIds.indexOf(id);
-            if (idx > -1) {
-                entry.completedIds.splice(idx, 1);
-            } else {
-                entry.completedIds.push(id);
-            }
-            saveState();
-            renderDailyGoals();
-            renderHeader();
+            changeToday(entry=>{
+                const idx=entry.completedIds.indexOf(id);
+                if (idx>-1) entry.completedIds.splice(idx,1);
+                else entry.completedIds.push(id);
+            });
         }
 
         function openQuickAddModal() {
@@ -1668,8 +1922,8 @@
                 energy,
                 waist
             });
+            if (!saveState()) {state.nsvLogs.pop();return;}
             document.getElementById('nsv-waist').value = '';
-            saveState();
             renderProgreso();
             showToast('✨', '¡Señal de progreso guardada!');
         }
@@ -1724,6 +1978,8 @@
             state=createInitialState();
             if (!saveState()) { state=prev; return; }
             coachIssues.clear();
+            progressDay=getTodayKey();
+            progressMetric='habits';
             closeResetModal();
             initUI();
             showToast('🔄', 'Datos reiniciados');
@@ -1836,7 +2092,7 @@
             const when = dayTitle(key);
             if (/\b(agua|vasos?)\b/.test(s)) {
                 const e = state.history[key];
-                const ml = e?.waterMl ?? (e?.water || 0)*state.cupSizeMl;
+                const ml = e?.waterMl ?? (e?.water || 0)*planOn(key).cup;
                 return {text: ml ? 'Para '+when+' tienes '+ml+' ml de agua registrados.' : 'No encuentro agua registrada para '+when+'.'};
             }
             if (/\b(dormi|sueno|dormir|horas)\b/.test(s)) {
@@ -1844,7 +2100,7 @@
                 return {text: rows.length ? 'Sueño de '+when+': '+rows.map(r=>r.hours+' h').join(', ')+'.' : 'No encuentro horas de sueño para '+when+'.'};
             }
             if (/\b(metas?|habitos?)\b/.test(s)) {
-                const goals = state.goals.filter(g=>state.history[key]?.completedIds?.includes(g.id));
+                const goals = dailyHabits(key).done;
                 return {text: goals.length ? 'Metas cumplidas '+when+': '+goals.map(g=>g.title).join(', ')+'.' : 'No encuentro metas cumplidas para '+when+'.'};
             }
             if (!/\b(?:comida|comidas|comi|comido|desayun[eo]|almuerzo|almorce|cena|cene|merienda|merende|alimento|alimentos|plato|llevo|registrado|registraste|guardaste|anotaste)\b/.test(s)) return null;
@@ -1913,7 +2169,7 @@
                     if (prefix && !/\b(?:tome|bebi|llevo|he tomado|acabo de tomar|estoy tomando|registra|suma|agrega|anota)\b/.test(m[0]) &&
                         !/^(?:(?:hoy|ayer|anoche|y|ya|tambien|agua|mas)\b[\s,:+]*)+$/i.test(prefix) && !/\b(?:comi|desayune|almorce|cene)\b.*\by $/.test(prefix)) continue;
                     const n=valueOfAmount(m[1])+(m[3]?0.5:0);
-                    const ml=Math.round(n*(m[2].startsWith('v') ? state.cupSizeMl : m[2].startsWith('l') ? 1000 : 1));
+                    const ml=Math.round(n*(m[2].startsWith('v') ? planOn(key).cup : m[2].startsWith('l') ? 1000 : 1));
                     if (ml>0 && ml<=20000) {
                         ops.push({kind:'water',day:key,ml,set:/\bllevo\b|\ben total\b/.test(s)});
                         spans.push([m.index,m.index+m[0].length]);
@@ -1984,9 +2240,9 @@
                 e.completedIds ||= [];
                 if (!history[k]) history[k]={before:JSON.stringify(e)};
                 if (op.kind==='water') {
-                    const ml=e.waterMl ?? (e.water||0)*state.cupSizeMl;
-                    e.waterMl=op.set ? op.ml : ml+op.ml;
-                    e.water=Math.min(8,Math.round(e.waterMl/state.cupSizeMl));
+                    const cap=planOn(k).cup;
+                    const ml=e.waterMl ?? (e.water||0)*cap;
+                    setWater(e,op.set ? op.ml : ml+op.ml,cap);
                     labels.push('Agua'+when+' · '+(op.set?'Total ':'+')+op.ml+' ml');
                 }
                 if (op.kind==='sleep') {
@@ -1994,7 +2250,7 @@
                     labels.push('Sueño'+when+' · '+op.hours+' h');
                 }
                 const goalId=op.kind==='sleep' && op.hours>=7 ? 'g5' : op.kind==='goal' ? op.id : null;
-                const goal=state.goals.find(g=>g.active && g.id===goalId);
+                const goal=planOn(k).goals.find(g=>g.id===goalId);
                 if (goal && !e.completedIds.includes(goal.id)) {
                     e.completedIds.push(goal.id);
                     labels.push('Meta'+when+' · '+goal.title);
@@ -2042,7 +2298,7 @@
             }
             const n=a.waterSet ?? a.waterDelta;
             if (/\bagua\b/.test(q) && /\b(\d+|un|uno|dos|tres|cuatro|cinco|seis|siete|ocho)\b/.test(q) && Number.isInteger(n) && n>0 && n<=20)
-                ops.push({kind:'water',day,ml:n*state.cupSizeMl,set:a.waterSet!=null});
+                ops.push({kind:'water',day,ml:n*planOn(day).cup,set:a.waterSet!=null});
             const sleep=a.sleepLog;
             if (/\b(dormi|acoste|desperte|levante)\b/.test(q) && Number.isFinite(sleep?.hours) && sleep.hours>0 && sleep.hours<=24)
                 ops.push({kind:'sleep',day,hours:sleep.hours,bedTime:typeof sleep.bedTime==='string'?sleep.bedTime:'',wakeTime:typeof sleep.wakeTime==='string'?sleep.wakeTime:''});
@@ -2454,16 +2710,12 @@ ${nsvSummary}`;
         }
 
         function markSOSSuccess() {
-            state.sosWins = (state.sosWins || 0) + 1;
-            const entry = getTodayEntry();
-            entry.water = Math.min(8, (entry.water || 0) + 1);
-            saveState();
+            if (!changeToday((e,ml)=>{
+                state.sosWins=(state.sosWins||0)+1;
+                setWater(e,ml+state.cupSizeMl,state.cupSizeMl);
+            })) return;
             closeSOSModal();
             resetSOSTimer();
-            renderWater();
-            renderHeader();
-            renderDailyGoals();
-            renderProgreso();
             triggerConfetti();
             showToast('🛡️', '¡Cracks! +1 vaso de agua y medalla SOS');
         }
