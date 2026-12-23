@@ -3704,7 +3704,7 @@ ${nsvSummary}`;
             finally {URL.revokeObjectURL(src);}
         }
         async function packRequest(path,body) {
-            const control=new AbortController(),timer=setTimeout(()=>control.abort(),8500);
+            const control=new AbortController(),timer=setTimeout(()=>control.abort(),path==='etiqueta'?16500:8500);
             let data;
             try {
                 const r=await fetch('https://coach-july.dearme-july.workers.dev/'+path,{
@@ -3713,6 +3713,7 @@ ${nsvSummary}`;
                 data=await r.json();
             }catch{throw Error('La consulta no respondió. Puedes completar la ficha a mano.');}
             finally{clearTimeout(timer);}
+            if (!data?.product && path==='etiqueta') throw Error('No pude leer la etiqueta. Puedes escribir los valores abajo o probar con otra foto más cerca.');
             if(!data?.product) throw Error(data?.error?.message||'Revisa la etiqueta o escribe los datos.');
             return data.product;
         }
@@ -3730,7 +3731,7 @@ ${nsvSummary}`;
             if (byId('ice-fields').disabled) return;
             const token=++ice.job;
             byId('ice-fields').disabled=true;
-            iceNote(({label:'Leyendo la etiqueta…',front:'Preparando la foto…',scan:'Leyendo las barras…'})[kind]||'Buscando producto…');
+            iceNote(({label:'Leyendo la etiqueta… Puede tardar unos segundos.',front:'Preparando la foto…',scan:'Leyendo las barras…'})[kind]||'Buscando producto…');
             try {
                 let data,photo='';
                 const canvas=file?await packCanvas(file,kind==='front'?240:kind==='scan'?1600:1300):null;

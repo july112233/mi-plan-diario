@@ -1,10 +1,11 @@
 // Mi Plan Diario · Coach. Cloudflare Worker ES module. Único secreto: GEMINI_API_KEY.
 // El cliente actual usa POST / con el formato REST de Gemini. GET /health no usa cuota.
 import diaryHTML from './index.html';
-const VERSION = 'coach-2026-12-23.4';
+const VERSION = 'coach-2026-12-23.5';
 const ORIGIN = 'https://dynamic-alpaca-4f134b.netlify.app';
 const API = 'https://generativelanguage.googleapis.com/v1beta/models';
 const DEADLINE_MS = 4900;
+const LABEL_DEADLINE_MS = 11500; // Solo para transcribir una tabla nutricional.
 const DISCOVERY_MS = 850;
 const MAX_BYTES = 12 * 1024 * 1024; // JSON completo, incluida la foto base64
 const MODEL_TTL = 20 * 60 * 1000;
@@ -347,7 +348,7 @@ export default {
     };
     const json = (status, value) => new Response(JSON.stringify(value), { status, headers });
     const state = { key: env.GEMINI_API_KEY?.trim(), attempts: [], discovery: null,
-      signal: request.signal, until: start + DEADLINE_MS };
+      signal: request.signal, until: start + (path==='/etiqueta' ? LABEL_DEADLINE_MS : DEADLINE_MS) };
     const meta = () => ({ requestId, version: VERSION, elapsedMs: Date.now() - start,
       discovery: state.discovery, attempts: state.attempts });
     try {
