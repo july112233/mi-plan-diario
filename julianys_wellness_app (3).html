@@ -1,0 +1,2225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Hola, Julianys ✨ | Mi Plan Diario</title>
+    <!-- iOS Web App (Pantalla completa sin barras de Safari) -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Mi Plan">
+    <meta name="theme-color" content="#F8F9FC">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Canvas Confetti for satisfying goal completion -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        surface: '#F8F9FC',
+                        coral: { 50: '#FFF1EE', 100: '#FFE0D9', 400: '#FF8A75', 500: '#FF6F59', 600: '#E85640' },
+                        mint: { 50: '#ECFDF5', 100: '#D1FAE5', 400: '#34D399', 500: '#10B981', 600: '#059669' },
+                        sky: { 50: '#F0F9FF', 100: '#E0F2FE', 400: '#38BDF8', 500: '#0EA5E9', 600: '#0284C7' },
+                        lavender: { 50: '#F5F3FF', 100: '#EDE9FE', 400: '#A78BFA', 500: '#8B5CF6', 600: '#7C3AED' },
+                    },
+                    boxShadow: {
+                        soft: '0 8px 30px rgba(15, 23, 42, 0.04)',
+                        card: '0 4px 20px rgba(15, 23, 42, 0.03)',
+                        nav: '0 -4px 25px rgba(15, 23, 42, 0.06)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #F8F9FC;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+        /* Hide scrollbar for clean mobile feel */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Smooth checkbox animation */
+        @keyframes popIn {
+            0% { transform: scale(0.85); }
+            50% { transform: scale(1.08); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop { animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-up { animation: fadeUp 0.3s ease-out forwards; }
+
+        /* Progress ring transition */
+        .ring-circle {
+            transition: stroke-dashoffset 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-lavender-100 selection:text-lavender-700">
+
+    <!-- App Shell Container (Mobile-first, centered on desktop) -->
+    <div id="app" class="max-w-md mx-auto min-h-screen bg-[#F8F9FC] relative pb-28 shadow-2xl shadow-slate-200/60 flex flex-col">
+
+        <!-- Toast / Message Box (Never use alert/confirm) -->
+        <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+            <div class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-sm font-medium">
+                <span id="toast-icon" class="text-base">✨</span>
+                <span id="toast-msg">Mensaje</span>
+            </div>
+        </div>
+
+        <!-- HEADER (Shared on Hoy, Progreso, Metas) -->
+        <header id="main-header" class="px-5 pt-6 pb-4 bg-white/80 backdrop-blur-md sticky top-0 z-30 border-b border-slate-100/80">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span id="streak-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-coral-50 text-coral-600 border border-coral-100">
+                            🔥 <span id="streak-count">0</span> días
+                        </span>
+                        <span id="today-date" class="text-xs font-medium text-slate-400 capitalize">Cargando...</span>
+                    </div>
+                    <h1 class="font-display text-2xl font-extrabold tracking-tight text-slate-900">
+                        ¡Hola, Julianys! <span class="inline-block">✨</span>
+                    </h1>
+                </div>
+
+                <!-- Circular Progress Ring -->
+                <div class="relative w-14 h-14 flex-shrink-0 flex items-center justify-center">
+                    <svg class="w-14 h-14" viewBox="0 0 60 60">
+                        <defs>
+                            <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#10B981" />
+                                <stop offset="50%" stop-color="#38BDF8" />
+                                <stop offset="100%" stop-color="#8B5CF6" />
+                            </linearGradient>
+                        </defs>
+                        <circle cx="30" cy="30" r="24" fill="none" stroke="#E2E8F0" stroke-width="5.5" />
+                        <circle id="header-ring" class="ring-circle" cx="30" cy="30" r="24" fill="none" stroke="url(#ringGrad)" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="150.796" stroke-dashoffset="150.796" />
+                    </svg>
+                    <span id="header-percent" class="absolute text-xs font-extrabold text-slate-800">0%</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN CONTENT AREA -->
+        <main class="flex-1 px-5 pt-4 space-y-5">
+
+            <!-- ================= TAB 1: HOY ================= -->
+            <section id="tab-hoy" class="tab-panel space-y-4 animate-fade-up">
+                
+                <!-- Motivational Banner -->
+                <div class="rounded-[24px] p-4 bg-gradient-to-br from-lavender-500 via-sky-500 to-mint-500 text-white shadow-soft relative overflow-hidden">
+                    <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/15 blur-xl"></div>
+                    <div class="absolute -left-4 -bottom-6 w-20 h-20 rounded-full bg-white/15 blur-xl"></div>
+                    <div class="relative z-10 flex items-center justify-between gap-3">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-white/85 mb-0.5">Tu ritmo, sin presión</p>
+                            <h2 id="daily-banner-title" class="font-display font-bold text-base leading-snug">Cada check chiquito cuenta hoy 💪</h2>
+                        </div>
+                        <button onclick="switchTab('coach')" class="flex-shrink-0 bg-white/20 hover:bg-white/30 active:scale-95 transition backdrop-blur-md px-3 py-2 rounded-2xl text-xs font-bold flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Coach
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Special Water Counter Card -->
+                <div class="bg-white rounded-[24px] p-4 shadow-card border border-slate-100">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-2xl bg-sky-50 text-sky-500 flex items-center justify-center">
+                                <i data-lucide="droplets" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-display font-bold text-sm text-slate-900">Tomar más agua</h3>
+                                <p class="text-xs text-slate-500">
+                                    <span id="water-count-text" class="font-bold text-sky-600">0</span> / 8 vasos ·
+                                    <span id="water-ml-text" class="font-semibold text-slate-600">0 ml</span>
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="updateWater(-1)" aria-label="Quitar vaso" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-90 transition flex items-center justify-center text-slate-600 font-bold">
+                                <i data-lucide="minus" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="openWaterGlassModal()" aria-label="Llenar vaso interactivo" class="w-9 h-9 rounded-xl bg-sky-500 hover:bg-sky-600 active:scale-90 transition flex items-center justify-center text-white font-bold shadow-sm shadow-sky-200" title="Abrir vaso interactivo">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <!-- 8 Water Drops Visual (Tap any to open full-screen drag glass) -->
+                    <div id="water-glasses" class="grid grid-cols-8 gap-1.5"></div>
+                    <p class="text-[10px] text-slate-400 mt-2 text-center">Toca cualquier vasito o el <strong>+</strong> para arrastrar con el dedo hasta donde lo llenaste 💧</p>
+                </div>
+
+                <!-- Meals Tracker Pills (Auto-checked by Coach) -->
+                <div class="grid grid-cols-3 gap-2">
+                    <div id="meal-pill-desayuno" class="bg-white border border-slate-100 rounded-2xl py-2.5 px-2 text-center shadow-card transition">
+                        <p class="text-base">🌅</p>
+                        <p class="text-[11px] font-bold text-slate-600 mt-0.5">Desayuno</p>
+                    </div>
+                    <div id="meal-pill-almuerzo" class="bg-white border border-slate-100 rounded-2xl py-2.5 px-2 text-center shadow-card transition">
+                        <p class="text-base">🍽️</p>
+                        <p class="text-[11px] font-bold text-slate-600 mt-0.5">Almuerzo</p>
+                    </div>
+                    <div id="meal-pill-cena" class="bg-white border border-slate-100 rounded-2xl py-2.5 px-2 text-center shadow-card transition">
+                        <p class="text-base">🌙</p>
+                        <p class="text-[11px] font-bold text-slate-600 mt-0.5">Cena</p>
+                    </div>
+                </div>
+
+                <!-- Calories & Macros Rings Card (Inspired by nutrIA) -->
+                <div class="space-y-2.5">
+                    <div class="bg-white rounded-[24px] p-4 shadow-card border border-slate-100 flex items-center justify-between gap-3">
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Calorías de hoy</p>
+                            <div class="flex items-baseline gap-1 mt-0.5">
+                                <span id="cal-consumed" class="font-display text-3xl font-extrabold text-slate-900 tabular-nums">0</span>
+                                <span class="text-sm font-bold text-slate-400">/ <span id="cal-goal">1550</span></span>
+                            </div>
+                            <p id="cal-remaining-text" class="text-[11px] font-semibold text-mint-600 mt-0.5">Te quedan 1550 kcal</p>
+                        </div>
+                        <div class="relative w-16 h-16 flex-shrink-0 flex items-center justify-center">
+                            <svg class="w-16 h-16" viewBox="0 0 64 64">
+                                <circle cx="32" cy="32" r="26" fill="none" stroke="#F1F5F9" stroke-width="6" />
+                                <circle id="ring-cal" class="ring-circle" cx="32" cy="32" r="26" fill="none" stroke="#F97316" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36" />
+                            </svg>
+                            <span class="absolute text-lg">🔥</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2">
+                        <!-- Proteína -->
+                        <div class="bg-white rounded-[20px] p-3 shadow-card border border-slate-100 flex flex-col items-center text-center">
+                            <p class="text-xs font-extrabold text-slate-800 tabular-nums"><span id="macro-p-val">0</span><span class="text-slate-400 font-semibold">/<span id="macro-p-goal">95</span>g</span></p>
+                            <p class="text-[10px] font-semibold text-slate-400 mb-2">Proteína</p>
+                            <div class="relative w-11 h-11 flex items-center justify-center">
+                                <svg class="w-11 h-11" viewBox="0 0 48 48">
+                                    <circle cx="24" cy="24" r="19" fill="none" stroke="#FFE4E6" stroke-width="4.5" />
+                                    <circle id="ring-p" class="ring-circle" cx="24" cy="24" r="19" fill="none" stroke="#F43F5E" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="119.38" stroke-dashoffset="119.38" />
+                                </svg>
+                                <span class="absolute text-sm">🍗</span>
+                            </div>
+                        </div>
+                        <!-- Carbohidratos -->
+                        <div class="bg-white rounded-[20px] p-3 shadow-card border border-slate-100 flex flex-col items-center text-center">
+                            <p class="text-xs font-extrabold text-slate-800 tabular-nums"><span id="macro-c-val">0</span><span class="text-slate-400 font-semibold">/<span id="macro-c-goal">165</span>g</span></p>
+                            <p class="text-[10px] font-semibold text-slate-400 mb-2">Carbos</p>
+                            <div class="relative w-11 h-11 flex items-center justify-center">
+                                <svg class="w-11 h-11" viewBox="0 0 48 48">
+                                    <circle cx="24" cy="24" r="19" fill="none" stroke="#FEF3C7" stroke-width="4.5" />
+                                    <circle id="ring-c" class="ring-circle" cx="24" cy="24" r="19" fill="none" stroke="#F59E0B" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="119.38" stroke-dashoffset="119.38" />
+                                </svg>
+                                <span class="absolute text-sm">🌾</span>
+                            </div>
+                        </div>
+                        <!-- Grasa -->
+                        <div class="bg-white rounded-[20px] p-3 shadow-card border border-slate-100 flex flex-col items-center text-center">
+                            <p class="text-xs font-extrabold text-slate-800 tabular-nums"><span id="macro-f-val">0</span><span class="text-slate-400 font-semibold">/<span id="macro-f-goal">52</span>g</span></p>
+                            <p class="text-[10px] font-semibold text-slate-400 mb-2">Grasa</p>
+                            <div class="relative w-11 h-11 flex items-center justify-center">
+                                <svg class="w-11 h-11" viewBox="0 0 48 48">
+                                    <circle cx="24" cy="24" r="19" fill="none" stroke="#E0F2FE" stroke-width="4.5" />
+                                    <circle id="ring-f" class="ring-circle" cx="24" cy="24" r="19" fill="none" stroke="#0EA5E9" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="119.38" stroke-dashoffset="119.38" />
+                                </svg>
+                                <span class="absolute text-sm">🥑</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Today's Meals Preview Cards -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between px-1">
+                        <h3 class="font-display font-bold text-sm text-slate-900">Comidas de hoy</h3>
+                        <button type="button" onclick="switchTab('coach')" class="text-xs font-bold text-lavender-600 hover:text-lavender-700">📷 Subir foto</button>
+                    </div>
+                    <div id="today-meals-cards" class="space-y-2"></div>
+                </div>
+
+                <!-- Antojo SOS Button -->
+                <button type="button" onclick="openSOSModal()" class="w-full bg-coral-50 hover:bg-coral-100 border border-coral-200 text-coral-600 rounded-2xl py-3 px-4 flex items-center justify-between transition active:scale-[0.98]">
+                    <div class="flex items-center gap-2.5 text-left">
+                        <span class="text-lg">🛡️</span>
+                        <div>
+                            <p class="text-xs font-extrabold">¿Antojo SOS?</p>
+                            <p class="text-[10px] text-coral-500 font-medium">Pausa 5 min antes de tomar Milo/Hit o dulce</p>
+                        </div>
+                    </div>
+                    <i data-lucide="timer" class="w-4 h-4"></i>
+                </button>
+
+                <!-- Daily Goals Checklist -->
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between px-1">
+                        <h3 class="font-display font-bold text-sm text-slate-900">Mis metas de hoy</h3>
+                        <button type="button" onclick="openQuickAddModal()" class="text-xs font-bold text-lavender-600 hover:text-lavender-700">+ Agregar</button>
+                    </div>
+                    <div id="daily-goals-list" class="space-y-2.5"></div>
+                </div>
+            </section>
+
+            <!-- ================= TAB 2: COACH ================= -->
+            <section id="tab-coach" class="tab-panel hidden flex flex-col h-[calc(100dvh-215px)] min-h-[360px] space-y-2.5 animate-fade-up">
+                <div class="flex items-center justify-between bg-white rounded-2xl px-3.5 py-2.5 border border-slate-100 shadow-card flex-shrink-0">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-xl bg-lavender-50 text-lavender-600 flex items-center justify-center">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <p class="font-display font-bold text-xs text-slate-900">Tu Coach IA</p>
+                            <p class="text-[10px] text-slate-400">Registra agua, comidas, sueño y metas solo</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="resetCoachChat()" class="text-[11px] font-bold text-slate-400 hover:text-coral-500 transition">Limpiar</button>
+                </div>
+
+                <!-- Chat Messages Area -->
+                <div id="chat-messages" class="flex-1 overflow-y-auto no-scrollbar space-y-3 py-1 px-0.5"></div>
+
+                <!-- Quick Prompts -->
+                <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5 flex-shrink-0">
+                    <button type="button" onclick="sendQuickPrompt('Ya tomé 2 vasos de agua')" class="whitespace-nowrap px-3 py-1.5 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-600 hover:border-sky-300">+2 vasos agua</button>
+                    <button type="button" onclick="sendQuickPrompt('Hoy bajé el azúcar y tomé menos Milo')" class="whitespace-nowrap px-3 py-1.5 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-600 hover:border-mint-300">Menos azúcar</button>
+                    <button type="button" onclick="sendQuickPrompt('Me dormí a las 11:30 pm y me levanté a las 7 am')" class="whitespace-nowrap px-3 py-1.5 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-600 hover:border-lavender-300">Registrar sueño</button>
+                </div>
+
+                <!-- Pending Image Preview -->
+                <div id="chat-image-preview" class="hidden items-center gap-2 bg-white border border-slate-200 rounded-2xl p-2 flex-shrink-0">
+                    <img id="chat-preview-img" src="" alt="Vista previa" class="w-12 h-12 rounded-xl object-cover">
+                    <p class="text-xs text-slate-500 flex-1 truncate">Foto lista para analizar</p>
+                    <button type="button" onclick="clearPendingImage()" class="p-1.5 rounded-xl text-slate-400 hover:text-coral-500 hover:bg-coral-50">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <form onsubmit="handleChatSubmit(event)" class="pt-1 flex items-center gap-2 flex-shrink-0">
+                    <input id="chat-photo-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageSelect(event)" />
+                    <button type="button" onclick="document.getElementById('chat-photo-input').click()" title="Tomar o subir foto de comida" class="w-11 h-11 rounded-2xl bg-white border border-slate-200 hover:border-lavender-400 text-slate-600 hover:text-lavender-600 active:scale-95 flex items-center justify-center transition shadow-sm flex-shrink-0">
+                        <i data-lucide="camera" class="w-4 h-4"></i>
+                    </button>
+                    <input id="chat-input" type="text" placeholder="Cuéntame o manda foto de tu comida..." class="flex-1 bg-white border border-slate-200 focus:border-lavender-400 focus:ring-2 focus:ring-lavender-100 rounded-2xl px-4 py-3 text-sm outline-none transition shadow-sm" />
+                    <button id="chat-send-btn" type="submit" class="w-11 h-11 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white flex items-center justify-center transition shadow-md flex-shrink-0">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                    </button>
+                </form>
+            </section>
+
+            <!-- ================= TAB 3: PROGRESO ================= -->
+            <section id="tab-progreso" class="tab-panel hidden space-y-4 animate-fade-up">
+
+                <!-- Body Profile & Projected Weight Goal Card -->
+                <div class="bg-white rounded-[24px] p-5 shadow-card border border-slate-100 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="font-display font-bold text-base text-slate-900">Mi perfil y proyección</h3>
+                            <p class="text-xs text-slate-500">Se ajusta según tu constancia diaria</p>
+                        </div>
+                        <span id="weight-eta-badge" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-lavender-50 text-lavender-600">Calculando...</span>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="bg-slate-50 rounded-2xl p-2.5 border border-slate-100">
+                            <label for="prof-height" class="block text-[10px] font-bold text-slate-400 uppercase">Estatura (cm)</label>
+                            <input id="prof-height" type="number" step="1" onchange="saveProfile()" class="w-full bg-transparent font-display font-extrabold text-base text-slate-800 outline-none mt-0.5">
+                        </div>
+                        <div class="bg-sky-50/70 rounded-2xl p-2.5 border border-sky-100">
+                            <label for="prof-current" class="block text-[10px] font-bold text-sky-500 uppercase">Actual (kg)</label>
+                            <input id="prof-current" type="number" step="0.1" onchange="saveProfile()" class="w-full bg-transparent font-display font-extrabold text-base text-sky-700 outline-none mt-0.5">
+                        </div>
+                        <div class="bg-mint-50/70 rounded-2xl p-2.5 border border-mint-100">
+                            <label for="prof-target" class="block text-[10px] font-bold text-mint-600 uppercase">Meta (kg)</label>
+                            <input id="prof-target" type="number" step="0.1" onchange="saveProfile()" class="w-full bg-transparent font-display font-extrabold text-base text-mint-700 outline-none mt-0.5">
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Projected Weight Chart (SVG) -->
+                    <div class="bg-gradient-to-b from-slate-50/80 to-white rounded-2xl p-3 border border-slate-100">
+                        <div id="weight-chart-container" class="w-full"></div>
+                        <div class="flex items-center justify-between text-[11px] text-slate-500 mt-2 px-1">
+                            <span id="weight-chart-rate" class="font-semibold text-slate-600">Ritmo estimado: --</span>
+                            <span id="weight-chart-eta-date" class="font-bold text-mint-600">Meta: --</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Weekly Consistency Bar Chart -->
+                <div class="bg-white rounded-[24px] p-5 shadow-card border border-slate-100">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="font-display font-bold text-base text-slate-900">Últimos 7 días</h3>
+                            <p class="text-xs text-slate-500">Porcentaje de metas cumplidas</p>
+                        </div>
+                        <span id="weekly-avg-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-mint-50 text-mint-600">0% prom.</span>
+                    </div>
+                    <div id="weekly-chart" class="grid grid-cols-7 gap-2 items-end h-28 pt-4">
+                        <!-- Bars injected by JS -->
+                    </div>
+                </div>
+
+                <!-- Monthly Visual Calendar -->
+                <div class="bg-white rounded-[24px] p-5 shadow-card border border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="font-display font-bold text-base text-slate-900">Calendario del mes</h3>
+                            <p id="calendar-month-label" class="text-xs text-slate-500 capitalize">Mes actual</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-[10px] font-semibold text-slate-400">
+                            <span class="w-2 h-2 rounded-full bg-mint-500 inline-block"></span>80%+
+                            <span class="w-2 h-2 rounded-full bg-sky-400 inline-block ml-1"></span>40%+
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-400">
+                        <span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>
+                    </div>
+                    <div id="monthly-calendar-grid" class="grid grid-cols-7 gap-1.5">
+                        <!-- Days injected by JS -->
+                    </div>
+                </div>
+
+                <!-- Achievements / Medals -->
+                <div class="bg-white rounded-[24px] p-5 shadow-card border border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="font-display font-bold text-base text-slate-900">Mis medallas 🏅</h3>
+                            <p class="text-xs text-slate-500">Se desbloquean solas con tu constancia</p>
+                        </div>
+                        <span id="badges-count" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-lavender-50 text-lavender-600">0/6</span>
+                    </div>
+                    <div id="badges-grid" class="grid grid-cols-3 gap-2.5">
+                        <!-- Badges injected by JS -->
+                    </div>
+                </div>
+
+                <!-- Food & Gusticos Log (Registered by Coach) -->
+                <div class="bg-white rounded-[24px] p-5 shadow-card border border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="font-display font-bold text-base text-slate-900">Comidas y gusticos 🍔</h3>
+                            <p class="text-xs text-slate-500">Cuéntale al Coach qué comiste y él lo anota</p>
+                        </div>
+                        <button onclick="switchTab('coach')" class="text-xs font-bold text-lavender-600 bg-lavender-50 px-2.5 py-1 rounded-full hover:bg-lavender-100 transition">+ Contar</button>
+                    </div>
+                    <div id="food-log-list" class="space-y-2">
+                        <!-- Food entries injected by JS -->
+                    </div>
+                </div>
+
+                <!-- Sleep Log (Colombia Time) -->
+                <div class="bg-white rounded-[24px] p-5 shadow-card border border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="font-display font-bold text-base text-slate-900">Registro de sueño 🌙</h3>
+                            <p class="text-xs text-slate-500">Hora Colombia · dile al Coach a qué hora dormiste</p>
+                        </div>
+                        <button onclick="switchTab('coach')" class="text-xs font-bold text-sky-600 bg-sky-50 px-2.5 py-1 rounded-full hover:bg-sky-100 transition">+ Registrar</button>
+                    </div>
+                    <div id="sleep-log-list" class="space-y-2">
+                        <!-- Sleep entries injected by JS -->
+                    </div>
+                </div>
+
+                <!-- Non-Scale Victory Logger Card -->
+                <div class="bg-white rounded-[24px] p-5 shadow-card border border-slate-100 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="font-display font-bold text-base text-slate-900">Señales sin báscula ✨</h3>
+                            <p class="text-xs text-slate-500">Regístralo cada 1 o 2 semanas</p>
+                        </div>
+                        <div class="w-9 h-9 rounded-2xl bg-coral-50 text-coral-500 flex items-center justify-center">
+                            <i data-lucide="heart-pulse" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+
+                    <form onsubmit="saveNSVLog(event)" class="space-y-3.5">
+                        <!-- Jean test -->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Prueba del jean / short</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="jean" value="Igual" class="peer sr-only" checked>
+                                    <div class="text-center text-xs font-semibold py-2 px-2 rounded-xl border border-slate-200 peer-checked:bg-slate-900 peer-checked:text-white peer-checked:border-slate-900 transition">Igual</div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="jean" value="Más cómodo" class="peer sr-only">
+                                    <div class="text-center text-xs font-semibold py-2 px-2 rounded-xl border border-slate-200 peer-checked:bg-sky-500 peer-checked:text-white peer-checked:border-sky-500 transition">Más cómodo</div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="jean" value="Más suelto" class="peer sr-only">
+                                    <div class="text-center text-xs font-semibold py-2 px-2 rounded-xl border border-slate-200 peer-checked:bg-mint-500 peer-checked:text-white peer-checked:border-mint-500 transition">Más suelto</div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Bloating Slider -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="font-bold text-slate-700">Hinchazón (cara y abdomen)</span>
+                                <span id="bloat-val" class="font-bold text-coral-500">3 / 5</span>
+                            </div>
+                            <input id="nsv-bloat" type="range" min="1" max="5" value="3" oninput="document.getElementById('bloat-val').innerText = this.value + ' / 5'" class="w-full accent-coral-500">
+                            <div class="flex justify-between text-[10px] text-slate-400">
+                                <span>1 (Desinflamada)</span>
+                                <span>5 (Muy hinchada)</span>
+                            </div>
+                        </div>
+
+                        <!-- Energy Slider -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="font-bold text-slate-700">Nivel de energía</span>
+                                <span id="energy-val" class="font-bold text-mint-600">3 / 5</span>
+                            </div>
+                            <input id="nsv-energy" type="range" min="1" max="5" value="3" oninput="document.getElementById('energy-val').innerText = this.value + ' / 5'" class="w-full accent-mint-500">
+                        </div>
+
+                        <!-- Optional Waist -->
+                        <div>
+                            <label for="nsv-waist" class="block text-xs font-bold text-slate-700 mb-1">Cintura en cm (opcional)</label>
+                            <input id="nsv-waist" type="number" step="0.5" placeholder="Ej: 78" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-lavender-400 transition">
+                        </div>
+
+                        <button type="submit" class="w-full py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white font-bold text-sm transition shadow-sm">
+                            Guardar registro de hoy
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Saved NSV History -->
+                <div class="space-y-2">
+                    <h4 class="font-display font-bold text-sm text-slate-900 px-1">Historial de señales</h4>
+                    <div id="nsv-history-list" class="space-y-2"></div>
+                </div>
+            </section>
+
+            <!-- ================= TAB 4: METAS & RECORDATORIOS ================= -->
+            <section id="tab-metas" class="tab-panel hidden space-y-4 animate-fade-up">
+                
+                <!-- Manage Goals -->
+                <div class="bg-white rounded-[24px] p-5 shadow-card border border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="font-display font-bold text-base text-slate-900">Personalizar metas</h3>
+                            <p class="text-xs text-slate-500">Activa, pausa o agrega tus propios retos</p>
+                        </div>
+                        <button onclick="openQuickAddModal()" class="w-9 h-9 rounded-2xl bg-lavender-50 text-lavender-600 hover:bg-lavender-100 flex items-center justify-center transition">
+                            <i data-lucide="plus" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                    <div id="manage-goals-list" class="divide-y divide-slate-100"></div>
+                </div>
+
+                <!-- Reminders / Notifications -->
+                <div class="bg-white rounded-[24px] p-5 shadow-card border border-slate-100 space-y-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center">
+                            <i data-lucide="bell-ring" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-display font-bold text-base text-slate-900">Recordatorios</h3>
+                            <p class="text-xs text-slate-500">Alertas en el navegador mientras usas la app</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2.5 text-sm">
+                        <div class="flex items-center justify-between bg-slate-50 rounded-2xl px-3.5 py-2.5">
+                            <span class="font-medium text-slate-700">🥛 Medida de mi vaso (ml)</span>
+                            <input id="rem-cup-ml" type="number" min="50" max="1500" step="10" onchange="saveCupSize()" class="w-20 bg-white border border-slate-200 rounded-xl px-2.5 py-1 text-xs font-bold text-slate-800 text-right outline-none">
+                        </div>
+                        <div class="flex items-center justify-between bg-slate-50 rounded-2xl px-3.5 py-2.5">
+                            <span class="font-medium text-slate-700">💧 Tomar agua</span>
+                            <input id="rem-water" type="time" onchange="saveReminders()" class="bg-white border border-slate-200 rounded-xl px-2.5 py-1 text-xs font-bold text-slate-800 outline-none">
+                        </div>
+                        <div class="flex items-center justify-between bg-slate-50 rounded-2xl px-3.5 py-2.5">
+                            <span class="font-medium text-slate-700">🍽️ Proteína primero (Almuerzo)</span>
+                            <input id="rem-lunch" type="time" onchange="saveReminders()" class="bg-white border border-slate-200 rounded-xl px-2.5 py-1 text-xs font-bold text-slate-800 outline-none">
+                        </div>
+                        <div class="flex items-center justify-between bg-slate-50 rounded-2xl px-3.5 py-2.5">
+                            <span class="font-medium text-slate-700">🌙 Check-in con el Coach</span>
+                            <input id="rem-night" type="time" onchange="saveReminders()" class="bg-white border border-slate-200 rounded-xl px-2.5 py-1 text-xs font-bold text-slate-800 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button onclick="requestNotificationPermission()" class="flex-1 py-2.5 rounded-2xl bg-lavender-600 hover:bg-lavender-700 active:scale-[0.98] text-white font-bold text-xs transition shadow-sm">
+                            Activar notificaciones
+                        </button>
+                        <button onclick="testNotification()" class="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-700 font-bold text-xs transition">
+                            Probar
+                        </button>
+                    </div>
+
+                    <p class="text-[11px] leading-relaxed text-slate-500 bg-sky-50/70 border border-sky-100 rounded-2xl p-3">
+                        <strong class="text-sky-700">Tip pro:</strong> Como las páginas web no siempre suenan cuando el celular está bloqueado, pon también una <strong>alarma suave en el reloj de tu cel</strong> con estas mismas horas para no fallar.
+                    </p>
+                </div>
+
+                <!-- Reset Data Option -->
+                <div class="text-center pt-1 pb-2">
+                    <button onclick="openResetModal()" class="text-xs font-medium text-slate-400 hover:text-coral-500 transition">
+                        Reiniciar todos mis datos locales
+                    </button>
+                </div>
+            </section>
+        </main>
+
+        <!-- BOTTOM NAVIGATION BAR -->
+        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-lg border-t border-slate-100 shadow-nav px-3 py-2.5 z-40">
+            <div class="grid grid-cols-4 gap-1">
+                <button data-tab="hoy" onclick="switchTab('hoy')" class="nav-btn flex flex-col items-center gap-1 py-1.5 rounded-2xl transition text-lavender-600 bg-lavender-50">
+                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                    <span class="text-[10px] font-bold">Hoy</span>
+                </button>
+                <button data-tab="coach" onclick="switchTab('coach')" class="nav-btn flex flex-col items-center gap-1 py-1.5 rounded-2xl transition text-slate-400 hover:text-slate-600">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                    <span class="text-[10px] font-bold">Coach</span>
+                </button>
+                <button data-tab="progreso" onclick="switchTab('progreso')" class="nav-btn flex flex-col items-center gap-1 py-1.5 rounded-2xl transition text-slate-400 hover:text-slate-600">
+                    <i data-lucide="trending-up" class="w-5 h-5"></i>
+                    <span class="text-[10px] font-bold">Progreso</span>
+                </button>
+                <button data-tab="metas" onclick="switchTab('metas')" class="nav-btn flex flex-col items-center gap-1 py-1.5 rounded-2xl transition text-slate-400 hover:text-slate-600">
+                    <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+                    <span class="text-[10px] font-bold">Metas</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- MODAL: Quick Add Goal -->
+        <div id="modal-add-goal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+            <div class="bg-white w-full max-w-sm rounded-[28px] p-5 shadow-2xl animate-pop space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-display font-bold text-base text-slate-900">Nueva meta diaria</h3>
+                    <button onclick="closeQuickAddModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <form onsubmit="addNewGoal(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">¿Qué meta quieres sumar?</label>
+                        <input id="new-goal-title" type="text" required maxlength="60" placeholder="Ej: Bailar 1 canción de champeta" class="w-full bg-slate-50 border border-slate-200 focus:border-lavender-400 rounded-2xl px-3.5 py-2.5 text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Color / Estilo</label>
+                        <div class="flex gap-2">
+                            <label class="cursor-pointer flex-1"><input type="radio" name="goalColor" value="coral" class="peer sr-only" checked><div class="py-2 rounded-xl text-center text-xs font-bold bg-coral-50 text-coral-600 border-2 border-transparent peer-checked:border-coral-400">Coral</div></label>
+                            <label class="cursor-pointer flex-1"><input type="radio" name="goalColor" value="mint" class="peer sr-only"><div class="py-2 rounded-xl text-center text-xs font-bold bg-mint-50 text-mint-600 border-2 border-transparent peer-checked:border-mint-400">Menta</div></label>
+                            <label class="cursor-pointer flex-1"><input type="radio" name="goalColor" value="sky" class="peer sr-only"><div class="py-2 rounded-xl text-center text-xs font-bold bg-sky-50 text-sky-600 border-2 border-transparent peer-checked:border-sky-400">Cielo</div></label>
+                            <label class="cursor-pointer flex-1"><input type="radio" name="goalColor" value="lavender" class="peer sr-only"><div class="py-2 rounded-xl text-center text-xs font-bold bg-lavender-50 text-lavender-600 border-2 border-transparent peer-checked:border-lavender-400">Lavanda</div></label>
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition">
+                        Agregar meta
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- MODAL: Antojo SOS -->
+        <div id="modal-sos" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+            <div class="bg-white w-full max-w-sm rounded-[28px] p-6 shadow-2xl animate-pop text-center space-y-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-coral-500 bg-coral-50 px-3 py-1 rounded-full">Pausa Antojo SOS</span>
+                    <button onclick="closeSOSModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <p class="text-sm text-slate-600">Tómate un vaso de agua fría y espera 5 minutos. Si después sigues teniendo hambre real, comes tranquila.</p>
+                <div id="sos-timer-display" class="font-display text-5xl font-extrabold text-slate-900 tabular-nums py-2">05:00</div>
+                <div class="flex gap-2">
+                    <button id="sos-start-btn" onclick="toggleSOSTimer()" class="flex-1 py-3 rounded-2xl bg-slate-900 text-white font-bold text-sm transition">Iniciar</button>
+                    <button onclick="resetSOSTimer()" class="px-4 py-3 rounded-2xl bg-slate-100 text-slate-600 font-bold text-sm transition">Reiniciar</button>
+                </div>
+                <button onclick="markSOSSuccess()" class="w-full py-3 rounded-2xl bg-mint-500 hover:bg-mint-600 text-white font-bold text-sm transition shadow-sm">
+                    ¡Lo logré! Tomé agua en vez de antojo 🛡️
+                </button>
+            </div>
+        </div>
+
+        <!-- MODAL: Reset Confirmation -->
+        <div id="modal-reset" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+            <div class="bg-white w-full max-w-sm rounded-[28px] p-5 shadow-2xl animate-pop space-y-4 text-center">
+                <div class="w-12 h-12 rounded-2xl bg-coral-50 text-coral-500 flex items-center justify-center mx-auto text-2xl">⚠️</div>
+                <div>
+                    <h3 class="font-display font-bold text-base text-slate-900">¿Reiniciar tus datos?</h3>
+                    <p class="text-xs text-slate-500 mt-1">Se borrará tu historial, rachas y comidas guardadas en este navegador.</p>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="closeResetModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 text-slate-700 font-bold text-sm">Cancelar</button>
+                    <button onclick="confirmResetData()" class="flex-1 py-2.5 rounded-2xl bg-coral-500 text-white font-bold text-sm">Sí, reiniciar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: Interactive Full-Screen Water Glass -->
+        <div id="modal-water-glass" class="fixed inset-0 z-50 hidden flex-col items-center justify-between bg-gradient-to-b from-sky-50 via-white to-sky-100 p-6 select-none touch-none">
+            <div class="w-full max-w-sm flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-sky-500">Vaso interactivo</p>
+                    <h3 class="font-display font-extrabold text-xl text-slate-900">Arrastra tu nivel 💧</h3>
+                </div>
+                <button onclick="closeWaterGlassModal()" class="w-10 h-10 rounded-2xl bg-white shadow-card text-slate-500 flex items-center justify-center">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="flex flex-col items-center gap-4 my-auto w-full">
+                <div class="text-center">
+                    <span id="glass-drag-ml" class="font-display text-5xl font-extrabold text-sky-600 tabular-nums">125</span>
+                    <span class="font-display text-xl font-bold text-sky-400"> ml</span>
+                    <p id="glass-drag-pct" class="text-xs font-bold text-slate-500 mt-1">50% de tu vaso (<span id="glass-cap-label">250</span> ml)</p>
+                </div>
+
+                <!-- Draggable Glass Container -->
+                <div id="interactive-glass" class="relative w-44 h-64 rounded-b-[42px] rounded-t-[18px] border-[5px] border-sky-200 bg-white/80 shadow-xl overflow-hidden cursor-ns-resize">
+                    <!-- Water fill -->
+                    <div id="interactive-glass-fill" class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-sky-500 via-sky-400 to-cyan-300 transition-[height] duration-75" style="height: 50%;">
+                        <div class="absolute top-0 left-0 right-0 h-2.5 bg-white/40 blur-[1px]"></div>
+                    </div>
+                    <!-- Measurement ticks -->
+                    <div class="absolute inset-0 pointer-events-none flex flex-col justify-between py-6 px-3 opacity-45">
+                        <div class="w-6 h-0.5 bg-slate-400 rounded-full"></div>
+                        <div class="w-10 h-0.5 bg-slate-400 rounded-full"></div>
+                        <div class="w-6 h-0.5 bg-slate-400 rounded-full"></div>
+                        <div class="w-10 h-0.5 bg-slate-400 rounded-full"></div>
+                    </div>
+                </div>
+                <p class="text-xs text-slate-500 font-medium">Desliza el dedo arriba o abajo sobre el vaso</p>
+            </div>
+
+            <div class="w-full max-w-sm flex gap-3">
+                <button onclick="closeWaterGlassModal()" class="px-5 py-3.5 rounded-2xl bg-white text-slate-600 font-bold text-sm shadow-card">Cancelar</button>
+                <button onclick="confirmWaterGlass()" class="flex-1 py-3.5 rounded-2xl bg-sky-500 hover:bg-sky-600 active:scale-[0.98] text-white font-bold text-sm shadow-lg shadow-sky-200 transition">
+                    Guardar agua
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+           1. STATE & STORAGE MANAGEMENT
+        ========================================================= */
+        const STORAGE_KEY = 'julianys_wellness_app_v1';
+
+        const DEFAULT_GOALS = [
+            { id: 'g1', title: 'Reducir azúcar (menos Milo/Hit)', emoji: '🥤', color: 'coral', active: true },
+            { id: 'g2', title: 'Comer la proteína primero', emoji: '🍗', color: 'mint', active: true },
+            { id: 'g3', title: 'Comer despacio y sin pantallas', emoji: '🍽️', color: 'lavender', active: true },
+            { id: 'g4', title: 'Moverme o bailar una canción en casa', emoji: '💃', color: 'coral', active: true },
+            { id: 'g5', title: 'Dormir bien (7+ horas)', emoji: '🌙', color: 'sky', active: true },
+        ];
+
+        const COLOR_MAP = {
+            coral:    { bg: 'bg-coral-50', text: 'text-coral-600', border: 'border-coral-200', check: 'bg-coral-500 border-coral-500' },
+            mint:     { bg: 'bg-mint-50', text: 'text-mint-600', border: 'border-mint-200', check: 'bg-mint-500 border-mint-500' },
+            sky:      { bg: 'bg-sky-50', text: 'text-sky-600', border: 'border-sky-200', check: 'bg-sky-500 border-sky-500' },
+            lavender: { bg: 'bg-lavender-50', text: 'text-lavender-600', border: 'border-lavender-200', check: 'bg-lavender-500 border-lavender-500' },
+        };
+
+        function getTodayKey() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function createInitialState() {
+            return {
+                goals: JSON.parse(JSON.stringify(DEFAULT_GOALS)),
+                history: {},
+                cupSizeMl: 250,
+                profile: { heightCm: 158, currentWeightKg: 62, targetWeightKg: 55 },
+                nutritionGoals: { calories: 1550, protein: 95, carbs: 165, fat: 52 },
+                nsvLogs: [],
+                foodLogs: [],
+                sleepLogs: [],
+                sosWins: 0,
+                reminders: { water: '10:30', lunch: '13:00', night: '20:30' },
+                chat: [
+                    {
+                        role: 'assistant',
+                        text: '¡Hola, Julianys! ✨ Qué bacano que arrancaste con esto. Recuerda que no tienes que hacerlo perfecto desde el día 1. ¿A qué hora te suele dar más antojo de Milo o algo dulce hoy?'
+                    }
+                ],
+                celebratedToday: ''
+            };
+        }
+
+        let state = loadState();
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return createInitialState();
+                const parsed = JSON.parse(raw);
+                if (!parsed.goals) parsed.goals = JSON.parse(JSON.stringify(DEFAULT_GOALS));
+                if (!parsed.history) parsed.history = {};
+                if (!parsed.nsvLogs) parsed.nsvLogs = [];
+                if (!parsed.foodLogs) parsed.foodLogs = [];
+                if (!parsed.sleepLogs) parsed.sleepLogs = [];
+                if (typeof parsed.sosWins !== 'number') parsed.sosWins = 0;
+                if (typeof parsed.cupSizeMl !== 'number' || parsed.cupSizeMl < 50) parsed.cupSizeMl = 250;
+                if (!parsed.profile) parsed.profile = { heightCm: 158, currentWeightKg: 62, targetWeightKg: 55 };
+                if (!parsed.nutritionGoals) parsed.nutritionGoals = { calories: 1550, protein: 95, carbs: 165, fat: 52 };
+                if (!parsed.reminders) parsed.reminders = { water: '10:30', lunch: '13:00', night: '20:30' };
+                if (!parsed.chat || parsed.chat.length === 0) parsed.chat = createInitialState().chat;
+                return parsed;
+            } catch (e) {
+                return createInitialState();
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.warn('No se pudo guardar en localStorage', e);
+            }
+        }
+
+        function getTodayEntry() {
+            const key = getTodayKey();
+            if (!state.history[key]) {
+                state.history[key] = { water: 0, completedIds: [] };
+            }
+            return state.history[key];
+        }
+
+        /* =========================================================
+           2. PROGRESS & STREAK CALCULATION
+        ========================================================= */
+        function getCompletionForDate(dateKey) {
+            const activeGoals = state.goals.filter(g => g.active);
+            const totalItems = activeGoals.length + 1;
+            if (totalItems === 0) return 0;
+
+            const entry = state.history[dateKey] || { water: 0, completedIds: [] };
+            let score = 0;
+            activeGoals.forEach(g => {
+                if (entry.completedIds && entry.completedIds.includes(g.id)) score += 1;
+            });
+            const waterRatio = Math.min(1, (entry.water || 0) / 8);
+            score += waterRatio;
+            return Math.round((score / totalItems) * 100);
+        }
+
+        function calculateStreak() {
+            let streak = 0;
+            const today = new Date();
+            for (let i = 0; i < 365; i++) {
+                const d = new Date(today);
+                d.setDate(today.getDate() - i);
+                const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                const pct = getCompletionForDate(key);
+                if (pct >= 50) {
+                    streak++;
+                } else if (i > 0) {
+                    break;
+                }
+            }
+            return streak;
+        }
+
+        function renderHeader() {
+            const todayKey = getTodayKey();
+            const pct = getCompletionForDate(todayKey);
+            const streak = calculateStreak();
+
+            const streakEl = document.getElementById('streak-count');
+            if (streakEl) streakEl.innerText = streak;
+
+            const dateEl = document.getElementById('today-date');
+            if (dateEl) {
+                dateEl.innerText = new Date().toLocaleDateString('es-CO', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'short'
+                });
+            }
+
+            const pctEl = document.getElementById('header-percent');
+            if (pctEl) pctEl.innerText = `${pct}%`;
+
+            const ring = document.getElementById('header-ring');
+            if (ring) {
+                const circ = 150.796;
+                ring.style.strokeDashoffset = circ * (1 - pct / 100);
+            }
+
+            const banner = document.getElementById('daily-banner-title');
+            if (banner) {
+                if (pct === 100) banner.innerText = '¡Día perfecto, Julianys! 🏆';
+                else if (pct >= 60) banner.innerText = '¡Vas volando hoy! Sigue así 🔥';
+                else if (pct > 0) banner.innerText = 'Cada check chiquito cuenta hoy 💪';
+                else banner.innerText = 'Arranquemos paso a paso hoy ✨';
+            }
+
+            if (pct === 100 && state.celebratedToday !== todayKey) {
+                state.celebratedToday = todayKey;
+                saveState();
+                triggerConfetti();
+                showToast('🎉', '¡Completaste el 100% de tus metas hoy!');
+            }
+        }
+
+        function renderWater() {
+            const entry = getTodayEntry();
+            const count = entry.water || 0;
+            const cap = state.cupSizeMl || 250;
+            const ml = typeof entry.waterMl === 'number' ? entry.waterMl : count * cap;
+
+            const countEl = document.getElementById('water-count-text');
+            if (countEl) countEl.innerText = count;
+
+            const mlEl = document.getElementById('water-ml-text');
+            if (mlEl) mlEl.innerText = `${ml} ml`;
+
+            const wrap = document.getElementById('water-glasses');
+            if (wrap) {
+                wrap.innerHTML = '';
+                for (let i = 1; i <= 8; i++) {
+                    const filled = i <= count;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.onclick = () => openWaterGlassModal();
+                    btn.className = `h-9 rounded-xl border flex items-center justify-center transition active:scale-90 ${
+                        filled
+                            ? 'bg-sky-500 border-sky-500 text-white shadow-sm shadow-sky-200'
+                            : 'bg-sky-50/70 border-sky-100 text-sky-300 hover:border-sky-300'
+                    }`;
+                    btn.innerHTML = `<i data-lucide="droplet" class="w-4 h-4 ${filled ? 'fill-white' : ''}"></i>`;
+                    wrap.appendChild(btn);
+                }
+            }
+            renderMealPills();
+            renderNutritionRings();
+            renderTodayMealCards();
+            lucide.createIcons();
+        }
+
+        function renderMealPills() {
+            const todayKey = getTodayKey();
+            const todaysFoods = (state.foodLogs || []).filter(f => f.dateKey === todayKey);
+            const hasMeal = (name) => todaysFoods.some(f => (f.meal || '').toLowerCase().includes(name));
+
+            [
+                { id: 'meal-pill-desayuno', key: 'desayuno', icon: '🌅', label: 'Desayuno' },
+                { id: 'meal-pill-almuerzo', key: 'almuerzo', icon: '🍽️', label: 'Almuerzo' },
+                { id: 'meal-pill-cena', key: 'cena', icon: '🌙', label: 'Cena' },
+            ].forEach(m => {
+                const el = document.getElementById(m.id);
+                if (!el) return;
+                const done = hasMeal(m.key);
+                el.className = done
+                    ? 'bg-mint-50 border border-mint-200 rounded-2xl py-2.5 px-2 text-center shadow-card transition'
+                    : 'bg-white border border-slate-100 rounded-2xl py-2.5 px-2 text-center shadow-card transition';
+                el.innerHTML = `
+                    <p class="text-base">${done ? '✅' : m.icon}</p>
+                    <p class="text-[11px] font-bold ${done ? 'text-mint-700' : 'text-slate-600'} mt-0.5">${m.label}</p>
+                `;
+            });
+        }
+
+        function renderNutritionRings() {
+            const goals = state.nutritionGoals || { calories: 1550, protein: 95, carbs: 165, fat: 52 };
+            const todayKey = getTodayKey();
+            const todaysFoods = (state.foodLogs || []).filter(f => f.dateKey === todayKey);
+            let sumCal = 0, sumP = 0, sumC = 0, sumF = 0;
+            todaysFoods.forEach(f => {
+                sumCal += Number(f.calories || 0);
+                sumP += Number(f.protein || 0);
+                sumC += Number(f.carbs || 0);
+                sumF += Number(f.fat || 0);
+            });
+
+            const calEl = document.getElementById('cal-consumed');
+            if (!calEl) return;
+            calEl.innerText = Math.round(sumCal);
+            document.getElementById('cal-goal').innerText = goals.calories;
+            const rem = goals.calories - Math.round(sumCal);
+            const remEl = document.getElementById('cal-remaining-text');
+            if (rem >= 0) {
+                remEl.innerText = `Te quedan ${rem} kcal hoy`;
+                remEl.className = 'text-[11px] font-semibold text-mint-600 mt-0.5';
+            } else {
+                remEl.innerText = `Te pasaste por ${Math.abs(rem)} kcal`;
+                remEl.className = 'text-[11px] font-semibold text-coral-600 mt-0.5';
+            }
+
+            const setRing = (id, circ, val, max) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const pct = Math.min(1, Math.max(0, max > 0 ? val / max : 0));
+                el.style.strokeDashoffset = circ * (1 - pct);
+            };
+            setRing('ring-cal', 163.36, sumCal, goals.calories);
+            setRing('ring-p', 119.38, sumP, goals.protein);
+            setRing('ring-c', 119.38, sumC, goals.carbs);
+            setRing('ring-f', 119.38, sumF, goals.fat);
+
+            document.getElementById('macro-p-val').innerText = Math.round(sumP);
+            document.getElementById('macro-p-goal').innerText = goals.protein;
+            document.getElementById('macro-c-val').innerText = Math.round(sumC);
+            document.getElementById('macro-c-goal').innerText = goals.carbs;
+            document.getElementById('macro-f-val').innerText = Math.round(sumF);
+            document.getElementById('macro-f-goal').innerText = goals.fat;
+        }
+
+        function renderTodayMealCards() {
+            const list = document.getElementById('today-meals-cards');
+            if (!list) return;
+            const todayKey = getTodayKey();
+            const todaysFoods = (state.foodLogs || []).filter(f => f.dateKey === todayKey).slice().reverse();
+            list.innerHTML = '';
+
+            if (todaysFoods.length === 0) {
+                list.innerHTML = `<div class="bg-white rounded-2xl p-4 text-center text-xs text-slate-400 border border-slate-100">Mándale una foto de tu plato al Coach y aquí aparecerán tus calorías y macros solos 📷</div>`;
+                return;
+            }
+
+            todaysFoods.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-[20px] p-2.5 shadow-card border border-slate-100 flex items-center gap-3';
+                const thumb = item.imageDataUrl
+                    ? `<img src="${item.imageDataUrl}" alt="${escapeHtml(item.text)}" class="w-16 h-16 rounded-2xl object-cover flex-shrink-0 border border-slate-100" />`
+                    : `<div class="w-16 h-16 rounded-2xl bg-slate-50 flex items-center justify-center text-2xl flex-shrink-0 border border-slate-100">${item.category === 'gustico' ? '🍔' : '🍽️'}</div>`;
+                const macrosLine = (item.protein || item.carbs || item.fat)
+                    ? `<div class="flex items-center gap-2.5 text-[11px] font-semibold text-slate-500 mt-1">
+                        <span>🍗 ${item.protein || 0}g</span>
+                        <span>🌾 ${item.carbs || 0}g</span>
+                        <span>🥑 ${item.fat || 0}g</span>
+                       </div>`
+                    : '';
+                card.innerHTML = `
+                    ${thumb}
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-sm font-bold text-slate-800 truncate">${escapeHtml(item.text)}</p>
+                            <span class="text-[10px] font-semibold text-slate-400 flex-shrink-0">${item.timeLabel || ''}</span>
+                        </div>
+                        <p class="text-xs font-extrabold text-orange-500 mt-0.5">🔥 ${item.calories || 0} calorías</p>
+                        ${macrosLine}
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        function renderMonthlyCalendar() {
+            const grid = document.getElementById('monthly-calendar-grid');
+            const label = document.getElementById('calendar-month-label');
+            if (!grid || !label) return;
+            grid.innerHTML = '';
+
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth();
+            label.innerText = now.toLocaleDateString('es-CO', { month: 'long', year: 'numeric' });
+
+            const firstDay = new Date(year, month, 1);
+            const startOffset = (firstDay.getDay() + 6) % 7;
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const todayKey = getTodayKey();
+
+            for (let i = 0; i < startOffset; i++) {
+                const empty = document.createElement('div');
+                grid.appendChild(empty);
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const pct = getCompletionForDate(key);
+                const isToday = key === todayKey;
+
+                const cell = document.createElement('div');
+                cell.className = `aspect-square rounded-xl flex flex-col items-center justify-center text-[11px] font-bold transition ${
+                    isToday ? 'ring-2 ring-lavender-400 bg-lavender-50 text-lavender-700' : 'bg-slate-50 text-slate-600'
+                }`;
+                const dotColor = pct >= 80
+                    ? 'bg-mint-500'
+                    : pct >= 40
+                        ? 'bg-sky-400'
+                        : pct > 0
+                            ? 'bg-coral-400'
+                            : 'bg-transparent';
+                cell.innerHTML = `
+                    <span>${day}</span>
+                    <span class="w-1.5 h-1.5 rounded-full mt-0.5 ${dotColor}"></span>
+                `;
+                grid.appendChild(cell);
+            }
+        }
+
+        function renderBadges() {
+            const grid = document.getElementById('badges-grid');
+            const countEl = document.getElementById('badges-count');
+            if (!grid || !countEl) return;
+
+            const todayEntry = getTodayEntry();
+            const streak = calculateStreak();
+            const anyDay8Water = Object.values(state.history).some(h => (h.water || 0) >= 8);
+            const anyDay50 = getCompletionForDate(getTodayKey()) >= 50 || streak >= 1;
+            const noMiloToday = todayEntry.completedIds.includes('g1');
+            const anyNoMilo = noMiloToday || Object.values(state.history).some(h => Array.isArray(h.completedIds) && h.completedIds.includes('g1'));
+
+            const badges = [
+                { icon: '🌱', title: 'Primer paso', unlocked: anyDay50 },
+                { icon: '💧', title: '8 vasos', unlocked: anyDay8Water },
+                { icon: '🥤', title: 'Menos azúcar', unlocked: anyNoMilo },
+                { icon: '🛡️', title: 'SOS superado', unlocked: (state.sosWins || 0) >= 1 },
+                { icon: '🔥', title: 'Racha 3 días', unlocked: streak >= 3 },
+                { icon: '👑', title: 'Racha 7 días', unlocked: streak >= 7 },
+            ];
+
+            const unlockedCount = badges.filter(b => b.unlocked).length;
+            countEl.innerText = `${unlockedCount}/${badges.length}`;
+            grid.innerHTML = '';
+
+            badges.forEach(b => {
+                const card = document.createElement('div');
+                card.className = `rounded-2xl p-2.5 text-center border transition ${
+                    b.unlocked
+                        ? 'bg-gradient-to-b from-amber-50/70 to-white border-amber-200 shadow-xs'
+                        : 'bg-slate-50 border-slate-100 opacity-50 grayscale'
+                }`;
+                card.innerHTML = `
+                    <div class="text-2xl mb-1">${b.icon}</div>
+                    <p class="text-[10px] font-bold text-slate-700 leading-tight">${b.title}</p>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function renderFoodLogs() {
+            const list = document.getElementById('food-log-list');
+            if (!list) return;
+            list.innerHTML = '';
+
+            if (!state.foodLogs || state.foodLogs.length === 0) {
+                list.innerHTML = `<div class="bg-slate-50 rounded-2xl p-3.5 text-center text-xs text-slate-400">Si comes algo (almuerzo, burger, salchipapa), cuéntaselo al Coach y aparecerá aquí sin culpas.</div>`;
+                return;
+            }
+
+            state.foodLogs.slice().reverse().slice(0, 8).forEach(item => {
+                const isTreat = item.category === 'gustico';
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-2 bg-slate-50/80 border border-slate-100 rounded-2xl px-3 py-2.5';
+                row.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="text-lg flex-shrink-0">${isTreat ? '🍔' : '🍽️'}</span>
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(item.text)}</p>
+                            <p class="text-[10px] text-slate-400">${item.dateLabel}${item.meal ? ` · ${item.meal}` : ''}</p>
+                        </div>
+                    </div>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full flex-shrink-0 ${
+                        isTreat ? 'bg-amber-50 text-amber-600 border border-amber-200' : 'bg-mint-50 text-mint-600 border border-mint-200'
+                    }">${item.calories ? `~${item.calories} kcal` : (isTreat ? 'Gustico' : 'Comida')}</span>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        function renderSleepLogs() {
+            const list = document.getElementById('sleep-log-list');
+            if (!list) return;
+            list.innerHTML = '';
+
+            if (!state.sleepLogs || state.sleepLogs.length === 0) {
+                list.innerHTML = `<div class="bg-slate-50 rounded-2xl p-3.5 text-center text-xs text-slate-400">Dile al Coach "me dormí a las 11 pm y me levanté a las 7 am" y lo guarda en hora Colombia.</div>`;
+                return;
+            }
+
+            state.sleepLogs.slice().reverse().slice(0, 7).forEach(s => {
+                const goodSleep = Number(s.hours) >= 7;
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-2 bg-slate-50/80 border border-slate-100 rounded-2xl px-3 py-2.5';
+                row.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="text-lg flex-shrink-0">${goodSleep ? '🌙' : '😴'}</span>
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(s.bedTime)} → ${escapeHtml(s.wakeTime)}</p>
+                            <p class="text-[10px] text-slate-400">${s.dateLabel} · Hora Colombia</p>
+                        </div>
+                    </div>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full flex-shrink-0 ${
+                        goodSleep ? 'bg-mint-50 text-mint-600 border border-mint-200' : 'bg-coral-50 text-coral-600 border border-coral-200'
+                    }">${s.hours} h</span>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        let activeTabName = 'hoy';
+        let isCoachThinking = false;
+        let coachThinkingText = 'Escribiendo...';
+
+        function renderChat() {
+            const container = document.getElementById('chat-messages');
+            if (!container) return;
+            container.innerHTML = '';
+            state.chat.forEach(msg => {
+                const isUser = msg.role === 'user';
+                const wrap = document.createElement('div');
+                wrap.className = `flex flex-col ${isUser ? 'items-end' : 'items-start'} gap-1.5`;
+
+                const pillsHtml = (!isUser && Array.isArray(msg.actionsTaken) && msg.actionsTaken.length > 0)
+                    ? `<div class="flex flex-wrap gap-1.5 max-w-[88%]">` +
+                      msg.actionsTaken.map(label => `
+                        <span class="inline-flex items-center gap-1 text-[11px] font-bold bg-mint-50 text-mint-700 border border-mint-200 px-2.5 py-1 rounded-full shadow-xs">
+                            <i data-lucide="check-circle-2" class="w-3 h-3 text-mint-500"></i> ${escapeHtml(label)}
+                        </span>
+                      `).join('') +
+                      `</div>`
+                    : '';
+
+                const imgHtml = (isUser && msg.imageDataUrl)
+                    ? `<img src="${msg.imageDataUrl}" alt="Foto de comida" class="w-44 h-44 object-cover rounded-2xl border border-slate-200 shadow-xs mb-0.5" />`
+                    : '';
+
+                wrap.innerHTML = `
+                    ${imgHtml}
+                    <div class="max-w-[84%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-sm ${
+                        isUser
+                            ? 'bg-slate-900 text-white rounded-br-md'
+                            : 'bg-white text-slate-700 border border-slate-100 rounded-bl-md'
+                    }">${escapeHtml(msg.text).replace(/\n/g, '<br>')}</div>
+                    ${pillsHtml}
+                `;
+                container.appendChild(wrap);
+            });
+
+            if (isCoachThinking) {
+                const typing = document.createElement('div');
+                typing.id = 'coach-typing';
+                typing.className = 'flex items-start';
+                typing.innerHTML = `<div class="bg-white border border-slate-100 rounded-2xl rounded-bl-md px-3.5 py-2.5 text-xs text-slate-400 shadow-sm">${coachThinkingText}</div>`;
+                container.appendChild(typing);
+            }
+
+            container.scrollTop = container.scrollHeight;
+            lucide.createIcons();
+        }
+
+        function renderDailyGoals() {
+            const list = document.getElementById('daily-goals-list');
+            if (!list) return;
+            const entry = getTodayEntry();
+            const activeGoals = state.goals.filter(g => g.active);
+            list.innerHTML = '';
+
+            if (activeGoals.length === 0) {
+                list.innerHTML = `<div class="bg-white rounded-2xl p-4 text-center text-xs text-slate-400 border border-slate-100">No tienes metas activas. Agrega una en la pestaña Metas.</div>`;
+                return;
+            }
+
+            activeGoals.forEach(g => {
+                const done = entry.completedIds.includes(g.id);
+                const c = COLOR_MAP[g.color] || COLOR_MAP.lavender;
+                const row = document.createElement('button');
+                row.type = 'button';
+                row.onclick = () => toggleGoal(g.id);
+                row.className = `w-full flex items-center justify-between gap-3 p-3.5 rounded-2xl border transition text-left ${
+                    done
+                        ? 'bg-slate-50/70 border-slate-100 opacity-75'
+                        : 'bg-white border-slate-100 shadow-card hover:border-slate-200'
+                }`;
+                row.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-2xl ${c.bg} ${c.text} flex items-center justify-center text-lg flex-shrink-0">
+                            ${g.emoji || '⭐'}
+                        </div>
+                        <span class="text-sm font-semibold truncate ${done ? 'line-through text-slate-400' : 'text-slate-800'}">
+                            ${escapeHtml(g.title)}
+                        </span>
+                    </div>
+                    <div class="w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition ${
+                        done ? c.check + ' text-white' : 'border-slate-200 bg-white'
+                    }">
+                        ${done ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+                    </div>
+                `;
+                list.appendChild(row);
+            });
+            lucide.createIcons();
+        }
+
+        function renderManageGoals() {
+            const list = document.getElementById('manage-goals-list');
+            if (!list) return;
+            list.innerHTML = '';
+
+            state.goals.forEach(g => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-3 py-3';
+                row.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="text-lg flex-shrink-0">${g.emoji || '⭐'}</span>
+                        <span class="text-sm font-medium truncate ${g.active ? 'text-slate-800' : 'text-slate-400 line-through'}">
+                            ${escapeHtml(g.title)}
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <button onclick="toggleGoalActive('${g.id}')" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition ${
+                            g.active ? 'bg-mint-50 text-mint-600' : 'bg-slate-100 text-slate-500'
+                        }">
+                            ${g.active ? 'Activa' : 'Pausa'}
+                        </button>
+                        <button onclick="deleteGoal('${g.id}')" class="p-1.5 rounded-xl text-slate-300 hover:text-coral-500 hover:bg-coral-50 transition" title="Eliminar">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+                list.appendChild(row);
+            });
+
+            document.getElementById('rem-water').value = state.reminders.water || '10:30';
+            document.getElementById('rem-lunch').value = state.reminders.lunch || '13:00';
+            document.getElementById('rem-night').value = state.reminders.night || '20:30';
+            const cupEl = document.getElementById('rem-cup-ml');
+            if (cupEl) cupEl.value = state.cupSizeMl || 250;
+            lucide.createIcons();
+        }
+
+        function renderProgreso() {
+            renderWeightProjection();
+            const chart = document.getElementById('weekly-chart');
+            const avgBadge = document.getElementById('weekly-avg-badge');
+            if (chart && avgBadge) {
+                chart.innerHTML = '';
+                const today = new Date();
+                let sum = 0;
+                for (let i = 6; i >= 0; i--) {
+                    const d = new Date(today);
+                    d.setDate(today.getDate() - i);
+                    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                    const pct = getCompletionForDate(key);
+                    sum += pct;
+                    const dayName = d.toLocaleDateString('es-CO', { weekday: 'narrow' }).toUpperCase();
+                    const col = document.createElement('div');
+                    col.className = 'flex flex-col items-center gap-1.5 h-full justify-end';
+                    const barColor = pct >= 80 ? 'bg-mint-500' : pct >= 40 ? 'bg-sky-400' : pct > 0 ? 'bg-coral-400' : 'bg-slate-100';
+                    col.innerHTML = `
+                        <div class="w-full max-w-[24px] rounded-t-xl transition-all duration-500 ${barColor}" style="height: ${Math.max(8, pct)}%"></div>
+                        <span class="text-[10px] font-bold text-slate-400">${dayName}</span>
+                    `;
+                    chart.appendChild(col);
+                }
+                avgBadge.innerText = `${Math.round(sum / 7)}% prom.`;
+            }
+
+            renderMonthlyCalendar();
+            renderBadges();
+            renderFoodLogs();
+            renderSleepLogs();
+
+            const nsvList = document.getElementById('nsv-history-list');
+            if (nsvList) {
+                nsvList.innerHTML = '';
+                if (!state.nsvLogs || state.nsvLogs.length === 0) {
+                    nsvList.innerHTML = `<div class="bg-white rounded-2xl p-4 text-center text-xs text-slate-400 border border-slate-100">Aún no hay señales guardadas. ¡Registra cómo te sientes hoy!</div>`;
+                } else {
+                    state.nsvLogs.slice().reverse().slice(0, 6).forEach(log => {
+                        const card = document.createElement('div');
+                        card.className = 'bg-white rounded-2xl p-3.5 border border-slate-100 shadow-card flex items-center justify-between gap-2 text-xs';
+                        card.innerHTML = `
+                            <div>
+                                <p class="font-bold text-slate-800">${escapeHtml(log.dateLabel)} · Jean: <span class="text-sky-600">${escapeHtml(log.jean)}</span></p>
+                                <p class="text-[11px] text-slate-500 mt-0.5">Hinchazón ${log.bloat}/5 · Energía ${log.energy}/5${log.waist ? ` · Cintura ${escapeHtml(log.waist)} cm` : ''}</p>
+                            </div>
+                            <span class="text-base">✨</span>
+                        `;
+                        nsvList.appendChild(card);
+                    });
+                }
+            }
+            lucide.createIcons();
+        }
+
+        function saveProfile() {
+            const h = parseFloat(document.getElementById('prof-height').value);
+            const c = parseFloat(document.getElementById('prof-current').value);
+            const t = parseFloat(document.getElementById('prof-target').value);
+            if (!state.profile) state.profile = { heightCm: 158, currentWeightKg: 62, targetWeightKg: 55 };
+            if (!isNaN(h) && h > 100 && h < 230) state.profile.heightCm = Math.round(h);
+            if (!isNaN(c) && c > 30 && c < 250) state.profile.currentWeightKg = Math.round(c * 10) / 10;
+            if (!isNaN(t) && t > 30 && t < 250) state.profile.targetWeightKg = Math.round(t * 10) / 10;
+            saveState();
+            renderWeightProjection();
+            showToast('📊', 'Perfil y proyección actualizados');
+        }
+
+        function renderWeightProjection() {
+            const container = document.getElementById('weight-chart-container');
+            if (!container) return;
+            const prof = state.profile || { heightCm: 158, currentWeightKg: 62, targetWeightKg: 55 };
+            const hEl = document.getElementById('prof-height');
+            const cEl = document.getElementById('prof-current');
+            const tEl = document.getElementById('prof-target');
+            if (hEl) hEl.value = prof.heightCm;
+            if (cEl) cEl.value = prof.currentWeightKg;
+            if (tEl) tEl.value = prof.targetWeightKg;
+
+            const today = new Date();
+            let sumPct = 0;
+            for (let i = 0; i < 7; i++) {
+                const d = new Date(today);
+                d.setDate(today.getDate() - i);
+                const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                sumPct += getCompletionForDate(key);
+            }
+            const avgPct = sumPct / 7;
+            const weeklyRate = prof.currentWeightKg <= prof.targetWeightKg
+                ? 0
+                : Math.round((0.18 + (avgPct / 100) * 0.37) * 100) / 100;
+
+            const diffKg = Math.max(0, prof.currentWeightKg - prof.targetWeightKg);
+            const weeksNeeded = weeklyRate > 0 ? Math.ceil(diffKg / weeklyRate) : 0;
+            const etaDate = new Date(today);
+            etaDate.setDate(today.getDate() + weeksNeeded * 7);
+            const etaLabel = weeksNeeded === 0
+                ? '¡Meta alcanzada!'
+                : etaDate.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' });
+            const todayLabel = today.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
+
+            const etaBadge = document.getElementById('weight-eta-badge');
+            const rateEl = document.getElementById('weight-chart-rate');
+            const etaDateEl = document.getElementById('weight-chart-eta-date');
+            if (etaBadge) etaBadge.innerText = weeksNeeded === 0 ? '¡Logrado! 🎉' : `~${weeksNeeded} sem`;
+            if (rateEl) rateEl.innerText = weeklyRate > 0 ? `Ritmo: -${weeklyRate} kg/sem` : 'En mantenimiento';
+            if (etaDateEl) etaDateEl.innerText = `Meta: ${etaLabel}`;
+
+            const w = 300, h = 115, padX = 28, padTop = 20, padBot = 26;
+            const startY = padTop + 4;
+            const endY = weeksNeeded === 0 ? startY : h - padBot - 6;
+            const ctrlX1 = padX + (w - padX * 2) * 0.35;
+            const ctrlY1 = startY + (endY - startY) * 0.25;
+            const ctrlX2 = padX + (w - padX * 2) * 0.65;
+            const ctrlY2 = startY + (endY - startY) * 0.85;
+            const endX = w - padX;
+
+            const midX = (padX + endX) / 2;
+            const midY = (startY + endY) / 2 + 4;
+            const midKg = (prof.currentWeightKg - diffKg / 2).toFixed(1);
+
+            container.innerHTML = `
+                <svg viewBox="0 0 ${w} ${h}" class="w-full h-auto overflow-visible">
+                    <defs>
+                        <linearGradient id="wtLineGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#0EA5E9" />
+                            <stop offset="100%" stop-color="#10B981" />
+                        </linearGradient>
+                        <linearGradient id="wtAreaGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#10B981" stop-opacity="0.18" />
+                            <stop offset="100%" stop-color="#10B981" stop-opacity="0.0" />
+                        </linearGradient>
+                    </defs>
+                    <line x1="${padX}" y1="${endY}" x2="${endX}" y2="${endY}" stroke="#E2E8F0" stroke-dasharray="4 4" stroke-width="1" />
+                    <path d="M ${padX} ${startY} C ${ctrlX1} ${ctrlY1}, ${ctrlX2} ${ctrlY2}, ${endX} ${endY} L ${endX} ${h - padBot + 6} L ${padX} ${h - padBot + 6} Z" fill="url(#wtAreaGrad)" />
+                    <path d="M ${padX} ${startY} C ${ctrlX1} ${ctrlY1}, ${ctrlX2} ${ctrlY2}, ${endX} ${endY}" fill="none" stroke="url(#wtLineGrad)" stroke-width="3.5" stroke-linecap="round" />
+                    <circle cx="${padX}" cy="${startY}" r="5" fill="#0EA5E9" stroke="white" stroke-width="2" />
+                    <text x="${padX}" y="${startY - 9}" text-anchor="middle" font-size="10" font-weight="800" fill="#0284C7">${prof.currentWeightKg} kg</text>
+                    <text x="${padX}" y="${h - 4}" text-anchor="middle" font-size="9" font-weight="600" fill="#94A3B8">${todayLabel}</text>
+                    ${weeksNeeded > 1 ? `<circle cx="${midX}" cy="${midY}" r="3" fill="#38BDF8" /><text x="${midX}" y="${midY - 8}" text-anchor="middle" font-size="9" font-weight="700" fill="#64748B">~${midKg} kg</text>` : ''}
+                    <circle cx="${endX}" cy="${endY}" r="6.5" fill="#10B981" stroke="white" stroke-width="2.5" />
+                    <text x="${endX}" y="${endY - 10}" text-anchor="middle" font-size="10" font-weight="800" fill="#059669">${prof.targetWeightKg} kg 🎯</text>
+                    <text x="${endX}" y="${h - 4}" text-anchor="middle" font-size="9" font-weight="700" fill="#059669">${etaLabel}</text>
+                </svg>
+            `;
+        }
+
+        /* =========================================================
+           4. USER ACTIONS
+        ========================================================= */
+        function switchTab(tabName) {
+            activeTabName = tabName;
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+            const target = document.getElementById(`tab-${tabName}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const active = btn.dataset.tab === tabName;
+                btn.className = `nav-btn flex flex-col items-center gap-1 py-1.5 rounded-2xl transition ${
+                    active ? 'text-lavender-600 bg-lavender-50' : 'text-slate-400 hover:text-slate-600'
+                }`;
+            });
+
+            if (tabName === 'progreso') renderProgreso();
+            if (tabName === 'metas') renderManageGoals();
+            if (tabName === 'coach') renderChat();
+            lucide.createIcons();
+        }
+
+        function updateWater(delta) {
+            const entry = getTodayEntry();
+            const cap = state.cupSizeMl || 250;
+            const prevMl = typeof entry.waterMl === 'number' ? entry.waterMl : (entry.water || 0) * cap;
+            entry.waterMl = Math.max(0, prevMl + delta * cap);
+            entry.water = Math.max(0, Math.min(8, Math.round(entry.waterMl / cap)));
+            saveState();
+            renderWater();
+            renderHeader();
+            renderDailyGoals();
+            if (delta > 0 && entry.water === 8) showToast('💧', '¡8 vasos completados! Tu cuerpo te ama.');
+        }
+
+        function saveCupSize() {
+            const val = parseInt(document.getElementById('rem-cup-ml').value, 10);
+            if (!isNaN(val) && val >= 50 && val <= 1500) {
+                state.cupSizeMl = val;
+                saveState();
+                renderWater();
+                showToast('🥛', `Medida de vaso: ${val} ml`);
+            }
+        }
+
+        /* Interactive Water Glass Drag Logic */
+        let currentGlassPct = 50;
+        let isDraggingGlass = false;
+
+        function openWaterGlassModal() {
+            const m = document.getElementById('modal-water-glass');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            currentGlassPct = 100;
+            updateGlassVisual(currentGlassPct);
+            lucide.createIcons();
+        }
+
+        function closeWaterGlassModal() {
+            const m = document.getElementById('modal-water-glass');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function updateGlassVisual(pct) {
+            currentGlassPct = Math.max(5, Math.min(100, Math.round(pct)));
+            const cap = state.cupSizeMl || 250;
+            const ml = Math.round((currentGlassPct / 100) * cap);
+            document.getElementById('interactive-glass-fill').style.height = `${currentGlassPct}%`;
+            document.getElementById('glass-drag-ml').innerText = ml;
+            document.getElementById('glass-drag-pct').innerHTML = `${currentGlassPct}% de tu vaso (<span id="glass-cap-label">${cap}</span> ml)`;
+        }
+
+        function confirmWaterGlass() {
+            const entry = getTodayEntry();
+            const cap = state.cupSizeMl || 250;
+            const addedMl = Math.round((currentGlassPct / 100) * cap);
+            const prevMl = typeof entry.waterMl === 'number' ? entry.waterMl : (entry.water || 0) * cap;
+            entry.waterMl = prevMl + addedMl;
+            entry.water = Math.min(8, Math.round(entry.waterMl / cap));
+            saveState();
+            closeWaterGlassModal();
+            renderWater();
+            renderHeader();
+            renderDailyGoals();
+            showToast('💧', `+${addedMl} ml agregados`);
+        }
+
+        function bindGlassDragEvents() {
+            const glass = document.getElementById('interactive-glass');
+            if (!glass) return;
+            const updateFromClientY = (clientY) => {
+                const rect = glass.getBoundingClientRect();
+                const ratio = (rect.bottom - clientY) / rect.height;
+                updateGlassVisual(ratio * 100);
+            };
+            glass.addEventListener('pointerdown', (e) => {
+                isDraggingGlass = true;
+                glass.setPointerCapture(e.pointerId);
+                updateFromClientY(e.clientY);
+            });
+            glass.addEventListener('pointermove', (e) => {
+                if (!isDraggingGlass) return;
+                updateFromClientY(e.clientY);
+            });
+            glass.addEventListener('pointerup', () => { isDraggingGlass = false; });
+            glass.addEventListener('pointercancel', () => { isDraggingGlass = false; });
+        }
+
+        function toggleGoal(id) {
+            const entry = getTodayEntry();
+            const idx = entry.completedIds.indexOf(id);
+            if (idx > -1) {
+                entry.completedIds.splice(idx, 1);
+            } else {
+                entry.completedIds.push(id);
+            }
+            saveState();
+            renderDailyGoals();
+            renderHeader();
+        }
+
+        function openQuickAddModal() {
+            const m = document.getElementById('modal-add-goal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            document.getElementById('new-goal-title').focus();
+        }
+        function closeQuickAddModal() {
+            const m = document.getElementById('modal-add-goal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function addNewGoal(e) {
+            e.preventDefault();
+            const title = document.getElementById('new-goal-title').value.trim();
+            const color = document.querySelector('input[name="goalColor"]:checked').value;
+            if (!title) return;
+
+            state.goals.push({
+                id: 'g_' + Date.now(),
+                title,
+                emoji: '⭐',
+                color,
+                active: true
+            });
+            document.getElementById('new-goal-title').value = '';
+            saveState();
+            closeQuickAddModal();
+            renderDailyGoals();
+            renderManageGoals();
+            renderHeader();
+            showToast('⭐', '¡Meta agregada!');
+        }
+
+        function toggleGoalActive(id) {
+            const g = state.goals.find(x => x.id === id);
+            if (!g) return;
+            g.active = !g.active;
+            saveState();
+            renderManageGoals();
+            renderDailyGoals();
+            renderHeader();
+        }
+
+        function deleteGoal(id) {
+            state.goals = state.goals.filter(x => x.id !== id);
+            saveState();
+            renderManageGoals();
+            renderDailyGoals();
+            renderHeader();
+            showToast('🗑️', 'Meta eliminada');
+        }
+
+        function saveNSVLog(e) {
+            e.preventDefault();
+            const jean = document.querySelector('input[name="jean"]:checked')?.value || 'Igual';
+            const bloat = document.getElementById('nsv-bloat').value;
+            const energy = document.getElementById('nsv-energy').value;
+            const waist = document.getElementById('nsv-waist').value.trim();
+            const d = new Date();
+            state.nsvLogs.push({
+                dateKey: getTodayKey(),
+                dateLabel: d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }),
+                jean,
+                bloat,
+                energy,
+                waist
+            });
+            document.getElementById('nsv-waist').value = '';
+            saveState();
+            renderProgreso();
+            showToast('✨', '¡Señal de progreso guardada!');
+        }
+
+        function saveReminders() {
+            state.reminders = {
+                water: document.getElementById('rem-water').value || '10:30',
+                lunch: document.getElementById('rem-lunch').value || '13:00',
+                night: document.getElementById('rem-night').value || '20:30'
+            };
+            saveState();
+            showToast('⏰', 'Horarios guardados');
+        }
+
+        function requestNotificationPermission() {
+            if (!('Notification' in window)) {
+                showToast('ℹ️', 'Tu navegador no soporta notificaciones');
+                return;
+            }
+            Notification.requestPermission().then(perm => {
+                if (perm === 'granted') {
+                    showToast('🔔', '¡Notificaciones activadas!');
+                } else {
+                    showToast('ℹ️', 'Permiso no concedido');
+                }
+            });
+        }
+
+        function testNotification() {
+            if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification('¡Hola, Julianys! ✨', {
+                    body: 'Recordatorio de prueba: tómate un vaso de agua fría 💧'
+                });
+            }
+            showToast('🔔', '¡Así se verá tu recordatorio!');
+        }
+
+        function openResetModal() {
+            const m = document.getElementById('modal-reset');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const m = document.getElementById('modal-reset');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function confirmResetData() {
+            state = createInitialState();
+            saveState();
+            closeResetModal();
+            initUI();
+            showToast('🔄', 'Datos reiniciados');
+        }
+
+        function resetCoachChat() {
+            state.chat = createInitialState().chat;
+            saveState();
+            renderChat();
+            showToast('💬', 'Chat reiniciado');
+        }
+
+        let pendingImageBase64 = null;
+        let pendingImageMime = 'image/jpeg';
+        let pendingImageDataUrl = null;
+
+        function handleImageSelect(e) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            pendingImageMime = file.type || 'image/jpeg';
+            const reader = new FileReader();
+            reader.onload = () => {
+                pendingImageDataUrl = reader.result;
+                pendingImageBase64 = reader.result.split(',')[1];
+                document.getElementById('chat-preview-img').src = pendingImageDataUrl;
+                const prev = document.getElementById('chat-image-preview');
+                prev.classList.remove('hidden');
+                prev.classList.add('flex');
+                lucide.createIcons();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearPendingImage() {
+            pendingImageBase64 = null;
+            pendingImageDataUrl = null;
+            const input = document.getElementById('chat-photo-input');
+            if (input) input.value = '';
+            const prev = document.getElementById('chat-image-preview');
+            prev.classList.add('hidden');
+            prev.classList.remove('flex');
+        }
+
+        function sendQuickPrompt(promptText) {
+            const input = document.getElementById('chat-input');
+            input.value = promptText;
+            handleChatSubmit(new Event('submit'));
+        }
+
+        async function handleChatSubmit(e) {
+            if (e && e.preventDefault) e.preventDefault();
+            const input = document.getElementById('chat-input');
+            let text = input.value.trim();
+            const hasImage = Boolean(pendingImageBase64);
+            if (!text && !hasImage) return;
+            if (isCoachThinking) return;
+            if (!text && hasImage) text = 'Analiza esta foto de mi comida, dime un aproximado de calorías y regístrala.';
+
+            const imgToSend = hasImage ? { base64: pendingImageBase64, mimeType: pendingImageMime, dataUrl: pendingImageDataUrl } : null;
+            input.value = '';
+            clearPendingImage();
+
+            state.chat.push({ role: 'user', text, imageDataUrl: imgToSend ? imgToSend.dataUrl : null });
+            saveState();
+
+            isCoachThinking = true;
+            coachThinkingText = imgToSend ? 'Analizando foto...' : 'Escribiendo...';
+            renderChat();
+
+            const result = await askGeminiCoach(text, imgToSend);
+            isCoachThinking = false;
+
+            const actionsTaken = applyCoachActions(result.actions, imgToSend ? imgToSend.dataUrl : null);
+
+            state.chat.push({
+                role: 'assistant',
+                text: result.reply,
+                actionsTaken
+            });
+            saveState();
+            renderChat();
+
+            if (activeTabName !== 'coach') {
+                showToast('✨', 'Tu Coach ya te respondió');
+            }
+        }
+
+        function applyCoachActions(actions, imageDataUrl = null) {
+            if (!actions || typeof actions !== 'object') return [];
+            const taken = [];
+            const entry = getTodayEntry();
+            let changed = false;
+
+            // 1. Water intake updates
+            if (typeof actions.waterSet === 'number' && actions.waterSet >= 0) {
+                const newVal = Math.max(0, Math.min(8, Math.round(actions.waterSet)));
+                if (newVal !== entry.water) {
+                    entry.water = newVal;
+                    entry.waterMl = newVal * (state.cupSizeMl || 250);
+                    taken.push(`Registrado: ${newVal}/8 vasos de agua`);
+                    changed = true;
+                }
+            } else if (typeof actions.waterDelta === 'number' && actions.waterDelta !== 0) {
+                const delta = Math.round(actions.waterDelta);
+                const newVal = Math.max(0, Math.min(8, (entry.water || 0) + delta));
+                if (newVal !== entry.water) {
+                    entry.water = newVal;
+                    entry.waterMl = newVal * (state.cupSizeMl || 250);
+                    const sign = delta > 0 ? `+${delta}` : `${delta}`;
+                    taken.push(`Registrado: ${sign} vaso${Math.abs(delta) === 1 ? '' : 's'} de agua`);
+                    changed = true;
+                }
+            }
+
+            // 2. Check off matching daily goals
+            if (Array.isArray(actions.checkGoalIds) && actions.checkGoalIds.length > 0) {
+                actions.checkGoalIds.forEach(gid => {
+                    const goal = state.goals.find(g => g.id === gid && g.active);
+                    if (goal && !entry.completedIds.includes(gid)) {
+                        entry.completedIds.push(gid);
+                        taken.push(`Marcado: ${goal.title}`);
+                        changed = true;
+                    }
+                });
+            }
+
+            // 3. Log Non-Scale Victory signal
+            if (actions.nsvLog && typeof actions.nsvLog === 'object') {
+                const { jean, bloat, energy, waist, note } = actions.nsvLog;
+                if (jean || bloat || energy || waist) {
+                    const d = new Date();
+                    state.nsvLogs.push({
+                        dateKey: getTodayKey(),
+                        dateLabel: d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }),
+                        jean: jean || 'Igual',
+                        bloat: bloat ? String(Math.max(1, Math.min(5, Math.round(bloat)))) : '3',
+                        energy: energy ? String(Math.max(1, Math.min(5, Math.round(energy)))) : '3',
+                        waist: waist ? String(waist) : ''
+                    });
+                    const label = note
+                        ? `Guardado en Progreso: ${note}`
+                        : waist
+                            ? `Guardado en Progreso: Cintura ${waist} cm`
+                            : jean
+                                ? `Guardado en Progreso: Jean ${jean.toLowerCase()}`
+                                : `Guardado en Progreso`;
+                    taken.push(label);
+                    changed = true;
+                }
+            }
+
+            // 4. Log food or treat (supports dateOffset: 0 hoy, -1 ayer + fallback regex extractor)
+            if (actions.foodLog && typeof actions.foodLog === 'object' && actions.foodLog.text) {
+                const { text: foodText, meal, category, calories, protein, carbs, fat, dateOffset } = actions.foodLog;
+                const d = new Date();
+                const offsetDays = (typeof dateOffset === 'number' && !isNaN(dateOffset)) ? Math.round(dateOffset) : 0;
+                if (offsetDays !== 0) {
+                    d.setDate(d.getDate() + offsetDays);
+                }
+                const targetDateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                if (!Array.isArray(state.foodLogs)) state.foodLogs = [];
+
+                const textStr = String(foodText);
+                const kcalMatch = textStr.match(/(\d+)\s*(?:kcal|calor[ií]as)/i);
+                const pMatch = textStr.match(/(\d+)\s*g?\s*(?:P|prot(?:e[ií]na)?)/i);
+                const cMatch = textStr.match(/(\d+)\s*g?\s*(?:C|carb(?:os|ohidratos)?)/i);
+                const fMatch = textStr.match(/(\d+)\s*g?\s*(?:F|G|grasa)/i);
+
+                const kcal = (typeof calories === 'number' && calories > 0) ? Math.round(calories) : (kcalMatch ? parseInt(kcalMatch[1], 10) : null);
+                const pG = (typeof protein === 'number' && protein >= 0) ? Math.round(protein) : (pMatch ? parseInt(pMatch[1], 10) : 0);
+                const cG = (typeof carbs === 'number' && carbs >= 0) ? Math.round(carbs) : (cMatch ? parseInt(cMatch[1], 10) : 0);
+                const fG = (typeof fat === 'number' && fat >= 0) ? Math.round(fat) : (fMatch ? parseInt(fMatch[1], 10) : 0);
+
+                const timeLabel = d.toLocaleTimeString('es-CO', { timeZone: 'America/Bogota', hour: 'numeric', minute: '2-digit', hour12: true });
+                const shortTitle = textStr.split(' - ')[0].replace(/^Anotado:\s*/i, '').trim();
+                state.foodLogs.push({
+                    dateKey: targetDateKey,
+                    dateLabel: offsetDays === -1 ? 'Ayer' : d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }),
+                    timeLabel,
+                    text: shortTitle,
+                    meal: meal || '',
+                    category: category === 'gustico' ? 'gustico' : 'comida',
+                    calories: kcal,
+                    protein: pG,
+                    carbs: cG,
+                    fat: fG,
+                    imageDataUrl: imageDataUrl || null
+                });
+                const dayTag = offsetDays === -1 ? ' (Ayer)' : '';
+                taken.push(kcal ? `Anotado${dayTag}: ${shortTitle} (~${kcal} kcal)` : `Anotado${dayTag}: ${shortTitle}`);
+                changed = true;
+            }
+
+            // 5. Log sleep schedule (Colombia time)
+            if (actions.sleepLog && typeof actions.sleepLog === 'object' && actions.sleepLog.bedTime && actions.sleepLog.wakeTime) {
+                const { bedTime, wakeTime, hours } = actions.sleepLog;
+                const d = new Date();
+                if (!Array.isArray(state.sleepLogs)) state.sleepLogs = [];
+                const hrs = (typeof hours === 'number' && hours > 0) ? Math.round(hours * 10) / 10 : 0;
+                state.sleepLogs.push({
+                    dateKey: getTodayKey(),
+                    dateLabel: d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }),
+                    bedTime: String(bedTime).trim(),
+                    wakeTime: String(wakeTime).trim(),
+                    hours: hrs
+                });
+                taken.push(`Sueño guardado: ${hrs} h (${bedTime}–${wakeTime})`);
+                if (hrs >= 7 && !entry.completedIds.includes('g5')) {
+                    entry.completedIds.push('g5');
+                    taken.push('Marcado: Dormir bien (7+ horas)');
+                }
+                changed = true;
+            }
+
+            if (changed) {
+                saveState();
+                renderHeader();
+                renderWater();
+                renderDailyGoals();
+                renderProgreso();
+                showToast('✅', `Coach registró ${taken.length} dato${taken.length > 1 ? 's' : ''}`);
+            }
+            return taken;
+        }
+
+        async function askGeminiCoach(userQuery, imageObj = null) {
+            const entry = getTodayEntry();
+            const activeGoals = state.goals.filter(g => g.active);
+            const goalsListForPrompt = activeGoals.map(g =>
+                `- id: "${g.id}" | titulo: "${g.title}" | estado: ${entry.completedIds.includes(g.id) ? 'COMPLETADA' : 'PENDIENTE'}`
+            ).join('\n');
+            const pct = getCompletionForDate(getTodayKey());
+            const colombiaTime = new Date().toLocaleTimeString('es-CO', {
+                timeZone: 'America/Bogota',
+                hour: 'numeric',
+                minute: '2-digit',
+                hour12: true
+            });
+
+            const todayKey = getTodayKey();
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const yesterdayKey = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
+
+            const formatFoods = (list) => list.length
+                ? list.map(f => `- ${f.meal ? `[${f.meal}] ` : ''}${f.text} (~${f.calories || 0} kcal, P:${f.protein || 0}g)`).join('\n')
+                : '- Nada registrado todavía';
+
+            const todayFoods = (state.foodLogs || []).filter(f => f.dateKey === todayKey);
+            const yesterdayFoods = (state.foodLogs || []).filter(f => f.dateKey === yesterdayKey);
+            const todayKcal = todayFoods.reduce((acc, f) => acc + (Number(f.calories) || 0), 0);
+            const todayProt = todayFoods.reduce((acc, f) => acc + (Number(f.protein) || 0), 0);
+            const recentSleep = (state.sleepLogs || []).slice(-3).map(s => `- ${s.dateLabel}: ${s.hours} h (${s.bedTime} a ${s.wakeTime})`).join('\n') || '- Sin registros aún';
+            const lastNSV = (state.nsvLogs || []).slice(-1)[0];
+            const nsvSummary = lastNSV
+                ? `${lastNSV.dateLabel}: Jean "${lastNSV.jean}", Hinchazón ${lastNSV.bloat}/5, Energía ${lastNSV.energy}/5${lastNSV.waist ? `, Cintura ${lastNSV.waist} cm` : ''}`
+                : 'Sin registros aún';
+
+            const systemPrompt = `Eres el Coach Inteligente de bienestar dentro de la app personal de Julianys (${(state.profile?.heightCm || 158)}cm, ${(state.profile?.currentWeightKg || 62)}kg, meta: ${(state.profile?.targetWeightKg || 55)}kg, vive en Cartagena, Colombia).
+Hora actual en Colombia (America/Bogota): ${colombiaTime}.
+Contexto real de ella:
+- Está bajando de peso poco a poco desde casa SIN gimnasio por ahora (su universidad tendrá gym en 2027).
+- No le gusta salir sola y es selectiva con verduras, granos y frutas por textura/preparación. NUNCA la obligues a comer lo que odia.
+- Su foco actual es reducir poco a poco el azúcar y la cantidad de jugos comerciales (Milo, Jugo Hit, Frutsi, Cifrut) — NO prohibirlos de golpe —, tomar más agua y comer la proteína primero.
+- Habla en español cercano, con expresiones colombianas suaves ("mk", "chévere", "bacano", "paso a paso"), respuestas cortas (máximo 4-5 frases) y termina con UNA pregunta inteligente de seguimiento cuando sea natural.
+- MODO FIRME / "TOUGH LOVE": Si Julianys va bien, felicítala con buena energía. PERO si ya comió bastante hoy o te dice que tiene antojo de comer algo de más por puro antojo: ponte FIRME, directo y sin rodeos (sin insultos, solo disciplina real).
+- Cuando te cuente qué comió o te mande una foto de su plato: ADEMÁS del estimado aproximado de calorías, dale un consejo práctico sobre qué podría quitar o reducir y qué sí debería dejar (la proteína).
+
+MUY IMPORTANTE - REGISTRO AUTOMÁTICO:
+Debes analizar el mensaje de Julianys (y la foto si mandó una). Si ella menciona algún dato o logro de hoy, llena el objeto "actions" para que la app lo registre automáticamente:
+- waterSet: si dice un total exacto de agua tomada hoy (ej: "ya llevo 4 vasos" -> 4). Usa null si no aplica.
+- waterDelta: si suma/agrega agua (ej: "me tomé un vaso de agua" -> 1). Usa null si no aplica.
+- checkGoalIds: arreglo con los IDs exactos de las metas de la lista de abajo que ella haya cumplido.
+- nsvLog: SOLO si menciona progreso físico sin báscula.
+- foodLog: ¡OBLIGATORIO! Cada vez que Julianys mencione una comida, bebida o gustico que ya comió/tomó (de HOY o de AYER) O envíe una FOTO de comida, DEBES llenar "foodLog" para que la app lo guarde de verdad y muestre la etiquetita verde de registrado. NO digas solo el cálculo en texto sin enviarlo en "foodLog". Campos: text (descripción corta y limpia, ej: "Carne, papas fritas y Milo"), meal ("Desayuno" | "Almuerzo" | "Cena" | "Antojo"), category ("comida" | "gustico"), dateOffset (0 para HOY, -1 para AYER), calories (número entero estimado aproximado de kcal), protein (gramos enteros estimados de proteína), carbs (gramos enteros estimados de carbohidratos), fat (gramos enteros estimados de grasa).
+- sleepLog: SOLO si menciona a qué hora se durmió y/o se levantó.
+
+Estado actual de Julianys HOY:
+- Porcentaje del día: ${pct}%
+- Agua tomada: ${entry.water || 0}/8 vasos
+- Racha actual: ${calculateStreak()} días
+- Calorías registradas hoy: ${todayKcal} / ${(state.nutritionGoals?.calories || 1550)} kcal (Proteína: ${todayProt}g / ${(state.nutritionGoals?.protein || 95)}g)
+- Metas activas de hoy:
+${goalsListForPrompt}
+
+MEMORIA REAL DEL USUARIO (NO preguntes de nuevo lo que ya está aquí):
+Comidas de HOY:
+${formatFoods(todayFoods)}
+
+Comidas de AYER:
+${formatFoods(yesterdayFoods)}
+
+Últimos sueños:
+${recentSleep}
+
+Última señal sin báscula:
+${nsvSummary}`;
+
+            const apiUrl = 'https://coach-july.dearme-july.workers.dev';
+
+            const recentHistory = state.chat.slice(0, -1).slice(-24).map(m => ({
+                role: m.role === 'user' ? 'user' : 'model',
+                parts: [{ text: m.text }]
+            }));
+
+            const userParts = [{ text: userQuery }];
+            if (imageObj && imageObj.base64) {
+                userParts.push({
+                    inlineData: {
+                        mimeType: imageObj.mimeType || 'image/jpeg',
+                        data: imageObj.base64
+                    }
+                });
+            }
+
+            const contents = [
+                ...recentHistory,
+                { role: 'user', parts: userParts }
+            ];
+
+            const payload = {
+                contents,
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            reply: { type: "STRING" },
+                            actions: {
+                                type: "OBJECT",
+                                properties: {
+                                    waterSet: { type: "INTEGER", nullable: true },
+                                    waterDelta: { type: "INTEGER", nullable: true },
+                                    checkGoalIds: { type: "ARRAY", items: { type: "STRING" } },
+                                    nsvLog: {
+                                        type: "OBJECT",
+                                        nullable: true,
+                                        properties: {
+                                            jean: { type: "STRING", nullable: true },
+                                            bloat: { type: "INTEGER", nullable: true },
+                                            energy: { type: "INTEGER", nullable: true },
+                                            waist: { type: "NUMBER", nullable: true },
+                                            note: { type: "STRING", nullable: true }
+                                        }
+                                    },
+                                    foodLog: {
+                                        type: "OBJECT",
+                                        nullable: true,
+                                        properties: {
+                                            text: { type: "STRING", nullable: true },
+                                            meal: { type: "STRING", nullable: true },
+                                            category: { type: "STRING", nullable: true },
+                                            dateOffset: { type: "INTEGER", nullable: true },
+                                            calories: { type: "INTEGER", nullable: true },
+                                            protein: { type: "INTEGER", nullable: true },
+                                            carbs: { type: "INTEGER", nullable: true },
+                                            fat: { type: "INTEGER", nullable: true }
+                                        }
+                                    },
+                                    sleepLog: {
+                                        type: "OBJECT",
+                                        nullable: true,
+                                        properties: {
+                                            bedTime: { type: "STRING", nullable: true },
+                                            wakeTime: { type: "STRING", nullable: true },
+                                            hours: { type: "NUMBER", nullable: true }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        required: ["reply"]
+                    }
+                }
+            };
+
+            try {
+                const res = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) {
+                    const errText = await res.text().catch(() => '');
+                    console.error('Gemini HTTP error:', res.status, errText);
+                    return { reply: `⚠️ No pude conectar con la IA en este momento (error ${res.status}). Intenta de nuevo en unos segundos.`, actions: null };
+                }
+                const data = await res.json();
+                const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                if (!rawText) {
+                    return { reply: '⚠️ La IA respondió vacío. Vuelve a enviarme el mensaje, por fa.', actions: null };
+                }
+                try {
+                    const cleaned = rawText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
+                    const parsed = JSON.parse(cleaned);
+                    return {
+                        reply: (parsed && typeof parsed.reply === 'string') ? parsed.reply.trim() : rawText,
+                        actions: parsed?.actions || null
+                    };
+                } catch (parseErr) {
+                    console.warn('No se pudo parsear JSON de Gemini, usando texto plano:', rawText);
+                    return { reply: rawText, actions: null };
+                }
+            } catch (e) {
+                console.error('Gemini coach error:', e);
+                return { reply: `⚠️ Se cortó la conexión con la IA (${e.message || 'error de red'}). Revisa tu internet e intenta de nuevo.`, actions: null };
+            }
+        }
+
+        /* =========================================================
+           6. UTILITIES
+        ========================================================= */
+        let toastTimer = null;
+        function showToast(icon, msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-icon').innerText = icon;
+            document.getElementById('toast-msg').innerText = msg;
+            toast.classList.remove('opacity-0', '-translate-y-2');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+            }, 2600);
+        }
+
+        function triggerConfetti() {
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 80,
+                    spread: 70,
+                    origin: { y: 0.65 },
+                    colors: ['#FF6F59', '#10B981', '#38BDF8', '#8B5CF6']
+                });
+            }
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        /* =========================================================
+           7. ANTOJO SOS TIMER
+        ========================================================= */
+        let sosSeconds = 300;
+        let sosInterval = null;
+
+        function openSOSModal() {
+            const m = document.getElementById('modal-sos');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            updateSOSDisplay();
+            lucide.createIcons();
+        }
+
+        function closeSOSModal() {
+            const m = document.getElementById('modal-sos');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+            clearInterval(sosInterval);
+            sosInterval = null;
+            document.getElementById('sos-start-btn').innerText = 'Iniciar';
+        }
+
+        function updateSOSDisplay() {
+            const mins = String(Math.floor(sosSeconds / 60)).padStart(2, '0');
+            const secs = String(sosSeconds % 60).padStart(2, '0');
+            document.getElementById('sos-timer-display').innerText = `${mins}:${secs}`;
+        }
+
+        function toggleSOSTimer() {
+            const btn = document.getElementById('sos-start-btn');
+            if (sosInterval) {
+                clearInterval(sosInterval);
+                sosInterval = null;
+                btn.innerText = 'Continuar';
+                return;
+            }
+            btn.innerText = 'Pausar';
+            sosInterval = setInterval(() => {
+                if (sosSeconds > 0) {
+                    sosSeconds--;
+                    updateSOSDisplay();
+                } else {
+                    clearInterval(sosInterval);
+                    sosInterval = null;
+                    btn.innerText = 'Listo';
+                    showToast('✨', '¡Pasaron los 5 minutos! ¿Aún tienes antojo?');
+                }
+            }, 1000);
+        }
+
+        function resetSOSTimer() {
+            clearInterval(sosInterval);
+            sosInterval = null;
+            sosSeconds = 300;
+            updateSOSDisplay();
+            document.getElementById('sos-start-btn').innerText = 'Iniciar';
+        }
+
+        function markSOSSuccess() {
+            state.sosWins = (state.sosWins || 0) + 1;
+            const entry = getTodayEntry();
+            entry.water = Math.min(8, (entry.water || 0) + 1);
+            saveState();
+            closeSOSModal();
+            resetSOSTimer();
+            renderWater();
+            renderHeader();
+            renderDailyGoals();
+            renderProgreso();
+            triggerConfetti();
+            showToast('🛡️', '¡Cracks! +1 vaso de agua y medalla SOS');
+        }
+
+        function initUI() {
+            renderHeader();
+            renderWater();
+            renderDailyGoals();
+            renderManageGoals();
+            renderProgreso();
+            renderChat();
+            bindGlassDragEvents();
+            lucide.createIcons();
+        }
+
+        window.onload = initUI;
+    </script>
+</body>
+</html>
