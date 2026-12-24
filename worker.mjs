@@ -1,7 +1,7 @@
 // Mi Plan Diario · Coach. Cloudflare Worker ES module. Único secreto: GEMINI_API_KEY.
 // El cliente actual usa POST / con el formato REST de Gemini. GET /health no usa cuota.
 import diaryHTML from './index.html';
-const VERSION = 'coach-2026-12-23.7';
+const VERSION = 'coach-2026-12-23.8';
 const ORIGIN = 'https://dynamic-alpaca-4f134b.netlify.app';
 const API = 'https://generativelanguage.googleapis.com/v1beta/models';
 const DEADLINE_MS = 4900;
@@ -90,9 +90,14 @@ async function readPayload(request, until) {
   catch { throw problem(400, 'INVALID_JSON', 'El cuerpo no es JSON válido.'); }
 }
 
-const CONTRACT = 'Devuelve solo un objeto JSON con "reply" (texto breve en español) y "actions" (objeto o null). ' +
+const CONTRACT = 'Devuelve solo un objeto JSON con "reply" (texto breve y humano en español, tono colombiano suave) y "actions" (objeto o null). ' +
   'En actions usa únicamente waterSet, waterDelta, checkGoalIds, nsvLog, foodLog o sleepLog según corresponda. ' +
-  'No repitas acciones del historial. Si faltan datos pide aclaración. No uses Markdown.';
+  'REGLA DE ORO: La meta principal de Julianys SIEMPRE es BAJAR DE PESO. ' +
+  'Si te dice que tiene antojo de algo pesado o dulce (como hamburguesa en la noche, salchipapa, Milo o postre), NO la animes a comerlo ni seas complaciente ("disfrútalo", "no juzgo tus antojos"). ' +
+  'En su lugar, frénala con firmeza pero con buena onda: recuérdale su meta de bajar de peso y lo que lleva hoy, y dale un plan concreto (tomar un vaso de agua fría, esperar 5 minutos o una alternativa ligera con proteína). ' +
+  'Entiende matices y contexto en sus gustos (ej. no le gusta la ensalada en general, pero sí la ensalada César de pollo de su universidad). ' +
+  'NUNCA respondas frases robóticas de sistema como "No hice cambios en tu diario. ¿Qué dato quieres consultar?". ' +
+  'No repitas acciones del historial. No uses Markdown.';
 
 function buildPayload(input) {
   const invalid = () => problem(400, 'BAD_CONTENTS', 'Revisa contents, roles, texto y la foto del último mensaje.');
