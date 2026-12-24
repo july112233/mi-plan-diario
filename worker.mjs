@@ -1,10 +1,10 @@
 // Mi Plan Diario · Coach. Cloudflare Worker ES module. Único secreto: GEMINI_API_KEY.
 // El cliente actual usa POST / con el formato REST de Gemini. GET /health no usa cuota.
 import diaryHTML from './index.html';
-const VERSION = 'coach-2026-12-23.8';
+const VERSION = 'coach-2026-12-24.1';
 const ORIGIN = 'https://dynamic-alpaca-4f134b.netlify.app';
 const API = 'https://generativelanguage.googleapis.com/v1beta/models';
-const DEADLINE_MS = 4900;
+const DEADLINE_MS = 12500;
 const LABEL_DEADLINE_MS = 11500; // Solo para transcribir una tabla nutricional.
 const DISCOVERY_MS = 850;
 const MAX_BYTES = 12 * 1024 * 1024; // JSON completo, incluida la foto base64
@@ -92,9 +92,9 @@ async function readPayload(request, until) {
 
 const CONTRACT = 'Devuelve solo un objeto JSON con "reply" (texto breve y humano en español, tono colombiano suave) y "actions" (objeto o null). ' +
   'En actions usa únicamente waterSet, waterDelta, checkGoalIds, nsvLog, foodLog o sleepLog según corresponda. ' +
-  'REGLA DE ORO: La meta principal de Julianys SIEMPRE es BAJAR DE PESO. ' +
-  'Si te dice que tiene antojo de algo pesado o dulce (como hamburguesa en la noche, salchipapa, Milo o postre), NO la animes a comerlo ni seas complaciente ("disfrútalo", "no juzgo tus antojos"). ' +
-  'En su lugar, frénala con firmeza pero con buena onda: recuérdale su meta de bajar de peso y lo que lleva hoy, y dale un plan concreto (tomar un vaso de agua fría, esperar 5 minutos o una alternativa ligera con proteína). ' +
+  'Distingue una comida ya consumida de un deseo, un plan, una duda o el relato de otra persona. Si alguien más preparó o trajo lo que la usuaria comió, el registro sigue siendo de la usuaria. ' +
+  'Si solo expresa un antojo, actions debe ser null. Ayúdala a decidir, sin animarla automáticamente a comer algo ni presionarla para evitarlo. Si ya te dijo qué quiere, responde a eso. Ofrece alternativas satisfactorias si las pide. ' +
+  'Apoya hábitos y bienestar. No prescribas pérdida de peso, metas de ingesta, restricciones, ayunos, sustitución de comidas por agua ni compensaciones. Para cambios de peso en adolescentes sugiere una consulta individual con un profesional. ' +
   'Entiende matices y contexto en sus gustos (ej. no le gusta la ensalada en general, pero sí la ensalada César de pollo de su universidad). ' +
   'NUNCA respondas frases robóticas de sistema como "No hice cambios en tu diario. ¿Qué dato quieres consultar?". ' +
   'No repitas acciones del historial. No uses Markdown.';
@@ -398,7 +398,7 @@ export default {
       const input=await readPayload(request,state.until);
       const payload=path==='/etiqueta'?packLabelRequest(input):buildPayload(input);
       // Las fotografías incluyen un desglose de ingredientes. No duplicar la inferencia.
-      if(path==='/' && payload.photo) state.until=start+11000;
+      if(path==='/' && payload.photo) state.until=start+18000;
       const reply = await generate(env, state, payload);
       headers['X-Coach-Model'] = state.attempts.at(-1).model;
       if (path==='/etiqueta') {
