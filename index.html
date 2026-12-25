@@ -500,6 +500,9 @@ body:has(#jp-modal[open]){overflow:hidden}
 #jp-body{padding:14px 16px calc(24px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
 #jp-body>*+*{margin-top:12px}
 .jp-block>*+*,.jp-block details>*+*,.jp-dusk>*+*{margin-top:11px}
+#missed-meal form{scroll-margin-block:100px 116px}
+.jp .meal-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(148px,1fr);gap:8px}
+@media(max-width:370px){.jp .meal-fields{grid-template-columns:1fr}}
 .jp-block summary,.jp label,.jp legend{cursor:pointer;font-size:13px;font-weight:650}
 .jp label:not(.jp-row,.jp-check){display:block}
 .jp label.jp-check{display:flex;gap:9px;align-items:center;min-height:33px}
@@ -919,6 +922,7 @@ body:has(#jp-modal[open]){overflow:hidden}
                         <h3 class="font-display font-bold text-sm text-slate-900">Comidas de hoy</h3>
                         <button type="button" onclick="switchTab('coach')" class="text-xs font-bold text-lavender-600 hover:text-lavender-700">📷 Subir foto</button>
                     </div>
+                    <div id="missed-meal" class="jp jp-block text-sm" hidden></div>
                     <div id="today-meals-cards" class="space-y-2"></div>
                 </div>
 
@@ -1585,6 +1589,11 @@ body:has(#jp-modal[open]){overflow:hidden}
                 if (!parsed.chat || parsed.chat.length === 0) parsed.chat = createInitialState().chat;
                 if (![parsed.chat,parsed.goals,parsed.fridge,parsed.foodLogs,parsed.sleepLogs,parsed.nsvLogs].every(a=>Array.isArray(a) && a.every(v=>v && typeof v==='object')) ||
                     typeof parsed.history!=='object' || Array.isArray(parsed.history)) throw Error();
+                // Recalcular también los platos antiguos en memoria. Abrir la app no reescribe el diario.
+                for(const row of parsed.foodLogs){
+                    completeEnergy(row);
+                    if(row.halfOrig && typeof row.halfOrig==='object')completeEnergy(row.halfOrig);
+                }
                 return parsed;
             } catch {
                 storageLocked = true;
@@ -1835,10 +1844,10 @@ body:has(#jp-modal[open]){overflow:hidden}
         function renderNutritionRings() {
             const day=dailyNutrition(), goals=day.goal;
             const {calories:sumCal,protein:sumP,carbs:sumC,fat:sumF}=day.total;
-            byId('cal-consumed').textContent=String(sumCal)+(day.missing.calories?'+':'');
+            byId('cal-consumed').textContent=day.missing.calories?(sumCal?sumCal+'+':'—'):String(sumCal);
             byId('cal-goal').textContent=goals.calories;
             const remEl=byId('cal-remaining-text');
-            remEl.textContent=day.left===null?'Parcial · faltan calorías por estimar':!day.foods.length?'Referencia diaria de la app':
+            remEl.textContent=day.left===null?(sumCal?'Parcial · faltan calorías por estimar':'Estimación pendiente · revisa tus comidas'):!day.foods.length?'Referencia diaria de la app':
                 day.left>0?'≈'+day.left+' kcal hasta la referencia':'Referencia alcanzada · escucha tu hambre';
             remEl.className='text-[11px] font-semibold text-slate-500 mt-0.5';
             showTodayIdea(day);
@@ -1863,6 +1872,7 @@ body:has(#jp-modal[open]){overflow:hidden}
         }
 
         function renderTodayMealCards() {
+            renderPendingMeal();
             const list = document.getElementById('today-meals-cards');
             if (!list) return;
             const todayKey = getTodayKey();
@@ -2291,7 +2301,10 @@ body:has(#jp-modal[open]){overflow:hidden}
             messages.forEach((msg,i) => {
                 const waiting = msg.retry && pendingCoach.has(msg.turnId);
                 const issue=coachIssues.get(msg.turnId);
-                const displayed=waiting ? (msg.actionsTaken?.length?'Guardado en el diario. Analizando…':
+                const question=messages[i-1];
+                const oldCheck=msg.role==='assistant' && !msg.lookup && !msg.temporary && question?.role==='user' && question.readOnly && normalDay(question.day) && namedReceipt(question.text,question.day);
+                const proof=msg.lookup?.kind==='mealProof'?msg.lookup:oldCheck;
+                const displayed=proof?.name ? 'Verificación actual · '+mealProof(proof).text : waiting ? (msg.actionsTaken?.length?'Guardado en el diario. Analizando…':
                     pendingCoach.values().next().value!==msg.turnId?'En espera de la respuesta anterior…':'Consultando al Coach…')
                     :msg.retry?(msg.actionsTaken?.length?'Tu registro está guardado. ':'')+(issue||'La consulta quedó pendiente. Puedes reintentar.'):msg.text;
                 const isUser = msg.role === 'user';
@@ -3057,6 +3070,7 @@ body:has(#jp-modal[open]){overflow:hidden}
         }
         function diaryResult(lookup){
             if(!lookup) return null;
+            if(lookup.kind==='mealProof')return mealProof(lookup);
             const {kind,key,meal,field}=lookup,d=dayData(key), label=dayTitle(key);
             const rows=meal && meal!=='Comida'?findMeals(key,meal):d.foods;
             let text='';
@@ -3115,7 +3129,37 @@ body:has(#jp-modal[open]){overflow:hidden}
             }
             return text?{text,lookup}:null;
         }
-        function storedAnswer(text,day){return localCoach(text,day)||diaryResult(diaryQuery(text,day));}
+        // Las confirmaciones se comprueban contra filas guardadas, incluso si el chat antiguo decía otra cosa.
+        function namedReceipt(text,day) {
+            const q=cleanQuestion(text).replace(/^(?:y |pero )/,'');
+            const when=q.match(/\b(ayer|anteayer|anoche|hoy)\b/)?.[1];
+            const key=when==='anteayer'?shiftDay(day,-2):['ayer','anoche'].includes(when)?shiftDay(day,-1):day;
+            const simple=q.replace(/^(?:hoy|ayer|anoche|anteayer) /,'').replace(/ (?:de )?(hoy|ayer|anoche|anteayer)$/,'')
+                .replace(/^(?:ya )?(?:lo de )?((?:la|el|mi|los|las) .{1,90}?) (?:ya |si |no )?(?:(?:la |lo |los |las )?(?:registraste|anotaste|guardaste|agregaste|apuntaste)|(?:se )?(?:registro|guardo|anoto)|(?:esta|quedo) (?:registrad[oa]|guardad[oa]|anotad[oa]))$/,'registraste $1');
+            const verb=simple.match(/^(?:(?:por que |xque |porque )?(?:ya |si |no |tambien |tampoco |me |se |lo |la )*(?:registraste|anotaste|guardaste|agregaste|apuntaste|sumaste|registro|anoto|guardo|agrego|aparece|figura|(?:esta|quedo|tienes|has) (?:ya )?(?:registrad[oa]|anotad[oa]|guardad[oa]|agregad[oa])))(?: (.+))?$/);
+            if(!verb)return null;
+            const name=(verb[1]||'').replace(/^(?:ya |hoy |ayer |anoche |anteayer |lo de |de |del |la |el |mi |una? |los |las )+/,'').trim();
+            if(/^(?:comidas?|desayuno|almuerzo|cena|merienda|sueno|agua|pasos|peso|metas?)$/.test(name))return null;
+            if(!name && !/\b(?:lo|la|ya|registraste|anotaste|guardaste|agregaste|apuntaste)\b/.test(simple))return null;
+            if(/^(?:yo |como |que |si |cuando |mis datos|en mi |en la |perfil|horario|rutina|cumpleanos|gustos|actividad|recordatorio|cierre|menu|mascota|racha|meta|clase|fecha|peso|agua|sueno|pasos)\b/.test(name) || name.length>120)return null;
+            return {kind:'mealProof',key,name};
+        }
+        function mealProof(lookup) {
+            const {name,key}=lookup;
+            const rows=state.foodLogs.filter(f=>f.dateKey===key && (!name || hasFoodName(f.text,name) ||
+                f.ingredients?.some(x=>hasFoodName(x.name,name))));
+            const item=name?'«'+name+'»':'comidas';
+            const label=dayTitle(key);
+            if(!rows.length)return {lookup,text:'No encuentro '+item+' en las comidas de '+label+'. Puedes revisar el mensaje donde me lo contaste o decirme qué comiste.'};
+            const summary=rows.map(r=>(r.meal||'Comida')+' · '+r.text+(r.calories!=null?' · ≈ '+prettyNumber(r.calories)+' kcal':' · pendiente de estimar')).join('\n');
+            return {lookup,text:'Encontré '+jOne(rows.length,'registro')+' de '+label+' en tu diario.\n'+summary};
+        }
+        function storedAnswer(text,day){
+            const result=localCoach(text,day)||diaryResult(diaryQuery(text,day));
+            if(result)return result;
+            const check=namedReceipt(text,day);
+            return check?mealProof(check):null;
+        }
 
         function sleepFrom(s) {
             let m = s.match(/\b(?:dormi|he dormido) (?:unas? |por )?(\d+(?:[.,]\d+)?|[a-z]+)\s*(?:horas?|h)\b( y media)?/);
@@ -3141,11 +3185,13 @@ body:has(#jp-modal[open]){overflow:hidden}
                 .replace(/\s*(?:[.;]\s*|,\s*|\s+)(?:¿(?:cu[aá]nt|qu[eé]|c[oó]mo|me |lo |te |ya ).*)$/i,'')
                 .replace(/(?:,\s*|\s+)(?:y )?(?:por favor )?(?:reg[ií]stra(?:me)?lo|an[oó]talo|gu[aá]rdalo|reg[ií]stralo todo)[.!]?$/i,'');
         }
+        // Una segunda ocasión es un consumo distinto. No tomar el infinitivo de un plan o un antojo.
+        const repeatMeal=/\bvolvi a (?:comer(?:me)?|desayunar|almorzar|merendar|cenar|tomar(?:me)?|beber(?:me)?)\b\s*[:,-]?\s*/;
         function ownMeal(part) {
             // Solo recortar una aclaración final sobre el origen del plato. Nunca
             // convertir en un hecho propio «mi mamá se comió…» o «me dijo que…».
             const q=stripAccents(part);
-            if(!/\b(?:comi|desayune|almorce|merende|cene|he comido|estoy comiendo|acabo de comer)\b/.test(q))return part;
+            if(!repeatMeal.test(q) && !/\b(?:comi|desayune|almorce|merende|cene|he comido|estoy comiendo|acabo de comer)\b/.test(q))return part;
             const src=q.match(/(?:,?\s+que\s+)(?:(?:(?:me|nos) )?(?:trajo|compro|hizo|preparo|cocino|sirvio|regalo|dio|mando) (?:mi (?:mama|papa|herman[oa]|abuela|abuelo|amig[oa]|prim[oa]|pareja)|ella|el)|mi (?:mama|papa|herman[oa]|abuela|abuelo|amig[oa]|prim[oa]|pareja) (?:(?:me|nos) )?(?:trajo|compro|hizo|preparo|cocino|sirvio|regalo|dio|mando))(?: (?:a casa|de la tienda|de la calle|para mi|del trabajo))?[.,! ]*$/);
             return src?part.slice(0,src.index).trim():part;
         }
@@ -3159,8 +3205,8 @@ body:has(#jp-modal[open]){overflow:hidden}
                 return {text:'Si tienes hambre, pensemos en algo que te guste y te deje satisfecha. ¿Qué tienes a mano o qué opciones estás mirando?',craving:true};
             if(previous?.craving && /^(?:solo (?:es |era )?(?:un )?antojo|es (?:un )?antojo|no tengo hambre)[.! ]*$/.test(s))
                 return {text:'¿Prefieres pensar en otra opción parecida o hablar de lo que te dio ganas de comer eso?',craving:true};
-            if(!isCraving(s) || /\b(?:comi|desayune|almorce|merende|cene|tome|bebi|he comido|estoy comiendo|me la comi|me lo comi|ya la pedi|alerg\w*|medic\w*|enferm\w*)\b/.test(s))return null;
-            const food=s.match(/\b(hamburguesa|pizza|helado|flan|chocolate|papitas|postre|papas fritas|arepa|salchipapa|perro caliente|empanada|galletas?|dulce|pastel|gaseosa|milo|brownie|pollo|torta|arroz|sushi|pan|queso|patacon|comer algo|algo (?:dulce|salado))\b/)?.[0];
+            if(!isCraving(s) || repeatMeal.test(s) || /\b(?:comi|desayune|almorce|merende|cene|tome|bebi|he comido|estoy comiendo|me la comi|me lo comi|ya la pedi|alerg\w*|medic\w*|enferm\w*)\b/.test(s))return null;
+            const food=s.match(/\b(hamburguesa|pizza|helado|flan|natilla|chocolate|papitas|postre|papas fritas|arepa|salchipapa|perro caliente|empanada|galletas?|dulce|pastel|gaseosa|milo|brownie|pollo|torta|arroz|sushi|pan|queso|patacon|comer algo|algo (?:dulce|salado))\b/)?.[0];
             if(!food || /\b(?:receta|ingredientes|como preparo|como hago|como puedo|que hago|que me aconsejas|por que|cuant\w*|recomiend\w*|opciones|alternativas|otra cosa|dame|explicame|ya no|hice|compre)\b/.test(s))return null;
             const intro=food==='hamburguesa'?'¿Qué es lo que más te provoca de la hamburguesa?':'¿Qué es lo que más te provoca de ese antojo?';
             return {text:intro+' ¿También tienes hambre? Podemos buscar otra opción que te guste y te deje satisfecha.',craving:true};
@@ -3171,6 +3217,7 @@ body:has(#jp-modal[open]){overflow:hidden}
             let key=day;
             // Separa relatos por día y ocasión, conservando los ingredientes juntos.
             const pieces=reportText(text).normalize('NFC').replace(/[ \t]+/g,' ')
+                .replace(/(?:,\s*(?:y\s+)?|\s+y\s+)(?=(?:(?:ahora(?: [uú]ltimo)?|ahorita|luego|despu[eé]s|m[aá]s tarde|otra vez)\s*,?\s+)?(?:yo )?(?:me )?(?:volv[ií] a (?:comer|tomar|beber|merendar|desayunar|almorzar|cenar)|com[ií]\s|merend[eé]\s|(?:tom[eé]|beb[ií])\s+(?:\d+|un[oa]?|dos|tres)\s+(?:vasos?|ml) de agua))/gi,';')
                 .split(/(?:[;\n!]+|[.](?=\s|$)|(?:,\s*|\s+(?:y|luego|despu[eé]s|adem[aá]s|pero)\s+)(?=(?:ayer|hoy|anoche|(?:yo |me )?(?:desayun[eé]|almorc[eé]|cen[eé]|merend[eé]|dorm[ií]|cumpl[ií]))(?=\s|,|$)))/i);
             for (const raw of pieces) {
                 let part=ownMeal(raw.trim().replace(/[,\s]+$/,''));
@@ -3212,7 +3259,8 @@ body:has(#jp-modal[open]){overflow:hidden}
                 part=part.replace(/\b(desayuno|almuerzo|cena|merienda) de (?:ayer|hoy)\s+/i,'$1 ').trim();
                 s=stripAccents(part);
                 const meal=mealIn(s);
-                const direct=s.match(/\b(?:desayune|almorce|cene|merende|comi|bebi|tome|he comido|acabo de (?:comer|tomar|desayunar|almorzar|cenar)|estoy (?:comiendo|desayunando|almorzando|cenando|tomando)|(?:mi |el |de |al |en el |para el )?(?:desayuno|almuerzo|cena|merienda|comida)\s*(?::|fue|es|me comi|comi|tome|tuve|consistio en|fueron)|(?:registra|anota|agrega)(?:me)? (?:mi |el |la )?(?:desayuno|almuerzo|cena|comida|merienda))\b\s*[:,-]?\s*/);
+                const repeated=s.match(repeatMeal);
+                const direct=repeated || s.match(/\b(?:desayune|almorce|cene|merende|comi|bebi|tome|he comido|acabo de (?:comer|tomar|desayunar|almorzar|cenar)|estoy (?:comiendo|desayunando|almorzando|cenando|tomando)|(?:mi |el |de |al |en el |para el )?(?:desayuno|almuerzo|cena|merienda|comida)\s*(?::|fue|es|me comi|comi|tome|tuve|consistio en|fueron)|(?:registra|anota|agrega)(?:me)? (?:mi |el |la )?(?:desayuno|almuerzo|cena|comida|merienda))\b\s*[:,-]?\s*/);
                 const head=direct || s.match(/^(?:(?:hoy|ayer|anoche|mi|de|para|el|la)\s+)*(?:desayuno|almuerzo|cena|comida|merienda)(?:\s*[:,-]\s*|\s+)/);
                 if (!head) continue;
                 let food=part.slice(head.index+head[0].length)
@@ -3223,6 +3271,7 @@ body:has(#jp-modal[open]){overflow:hidden}
                     .replace(/\s+(?:y|con)\s+(?:me )?(?:tom[eé]|beb[ií])\s+/gi,' y ')
                     .replace(/^[\s,:-]+|[\s,.:;-]+$/g,'').trim();
                 const f=stripAccents(food);
+                if(repeated && /^(?:en|con|a las?|por|despues|temprano|tarde|cuando|mas sano|saludable|normalmente|porque|como antes|de todo|sin)\b/.test(f))continue;
                 if (!food || /^(?:de|fue|es|ya|mi|la|con|tomando|regist[r]?ado|falta|menos|pendiente|normal|saludable|completo|rico|light|rico en|balanceado|ideal|de siempre|de hoy|de ayer|del dia|en la foto|para|esto|el desayuno|la cena|el almuerzo|en casa|a las? \d.*)$/i.test(f) || food.length>420 || /^(?:para (?:manana|hoy|ayer|mi)\b|es (?:bueno|malo|mejor)\b|agua\b|nada\b|un vaso de agua|algo$|hoy$|ayer$|bien$|mal$|mucho$|poco$|lo mismo\b|igual\b|esto\b|eso\b|lo de\b|la foto\b|foto\b|lo que\b|mis pastillas|medicina|un medicamento|una pastilla|mi desayuno$|mi almuerzo$|mi cena$|[0-9]+$)/.test(f)) continue;
                 if (/\b(?:recomiendas|calcula|cuantas|dime|opinas|estuvo bien|se puede|me siento|me duele|tengo hambre|vasos? de agua|puedo|debo|deberia|registralo|ella|ellos|mi amiga)\b/.test(f)) continue;
                 const type = meal==='Comida' && /\b(?:desayunando|esta manana|por la manana|en la manana)\b/.test(s) ? 'Desayuno'
@@ -3310,12 +3359,36 @@ body:has(#jp-modal[open]){overflow:hidden}
             });
         }
 
+        // Factores generales de Atwater, en kcal por gramo. Los datos faltantes nunca son ceros.
+        function completeEnergy(row) {
+            if(row.productId || (Number(row.calories)>0 && !row.energyFromMacros))return;
+            const values=[row.protein,row.carbs,row.fat];
+            if(!values.every(v=>Number.isFinite(v)&&v>=0))return;
+            const total=Math.round(4*row.protein + 4*row.carbs + 9*row.fat);
+            if(total>0 && total<10000){
+                row.calories=total;
+                row.energyFromMacros=true;
+            }
+        }
+        function nutrientNumber(v,energy=false) {
+            if(typeof v==='string'){
+                const re=energy?/^(\d+(?:[.,]\d+)?)\s*(?:kcal|calor[ií]as?)?$/i:/^(\d+(?:[.,]\d+)?)\s*(?:g|gramos?)?$/i;
+                const m=v.trim().match(re);
+                if(!m)return null;
+                v=Number(m[1].replace(',','.'));
+            }
+            return Number.isFinite(v)&&v>=0&&v<10000?v:null;
+        }
         function estimate(target,data) {
             if (!target || !data) return;
             for (const k of ['calories','protein','carbs','fat']) {
-                const n=data[k];
-                if (Number.isFinite(n) && n>=0 && n<10000 && (k!=='calories'||n>0)) target[k]=Math.round(n);
+                const n=nutrientNumber(k==='calories'?data.calories??data.kcal:data[k],k==='calories');
+                if(n===null || (k==='calories' && Math.round(n)===0))continue;
+                if(k==='calories')delete target.energyFromMacros;
+                target[k]=Math.round(n);
             }
+            includeIngredients(target,data);
+            completeEnergy(target);
         }
         function fromModel(user,result) {
             const q=stripAccents(user.text), a=result.actions || {};
@@ -3366,7 +3439,7 @@ body:has(#jp-modal[open]){overflow:hidden}
             renderChat();
             coachQueue=coachQueue.then(()=>processCoach(id)).catch(()=>{
                 coachIssues.set(id,'No pude procesar la respuesta. Tu diario sigue disponible.');
-            }).finally(()=>{pendingCoach.delete(id);renderChat();});
+            }).finally(()=>{pendingCoach.delete(id);renderTodayMealCards();renderChat();});
             return coachQueue;
         }
         async function processCoach(id) {
@@ -3396,7 +3469,7 @@ body:has(#jp-modal[open]){overflow:hidden}
                 if (rows.length>1) {
                     for (const [j,f] of rows.entries()) {
                         const item=res.actions?.foodLog?.meals?.[j];
-                        if (item && item.meal===f.meal) {estimate(f,item);includeIngredients(f,item);}
+                        if (item && item.meal===f.meal) estimate(f,item);
                     }
                 } else if (rows.length===1) {
                     const f=rows[0], data=res.actions?.foodLog;
@@ -3405,7 +3478,6 @@ body:has(#jp-modal[open]){overflow:hidden}
                         f.meal=data.meal;
                         msg.actionsTaken=msg.actionsTaken.map(label=>label.startsWith('Comida ·')?f.meal+label.slice(6):label);
                     }
-                    includeIngredients(f,data);
                 }
                 const recorded=msg.actionsTaken.length>0;
                 const reply=String(res.reply).replace(/\*\*|__|^#{1,6}\s*/gm,'').trim();
@@ -3414,12 +3486,13 @@ body:has(#jp-modal[open]){overflow:hidden}
                 const falseClaim=x=>claim.test(stripAccents(x).replace(/\b(?:para que|cuando|quieres que|si quieres que) (?:se )?(?:registre|guarde|anote|agregue)\b/g,''));
                 const feedback=falseClaim(reply)?(reply.match(/[^.!?\n]+[.!?]*/g)||[]).filter(x=>!falseClaim(x)).join(' ').trim():reply;
                 const intent=stripAccents(u.text);
-                const foodIntent=img || /\b(desayune|almorce|cene|comi|merende|estoy comiendo|registra (?:el |la |mi )?(?:desayuno|almuerzo|cena|comida))\b/.test(intent);
+                const foodIntent=img || repeatMeal.test(intent) || /\b(desayune|almorce|cene|comi|merende|estoy comiendo|registra (?:el |la |mi )?(?:desayuno|almuerzo|cena|comida))\b/.test(intent);
                 msg.retry=false;
                 if(recorded) {
                     delete msg.recover;
                     const savedText=rows.length===1?'Guardado en tu diario · '+dayTitle(rows[0].dateKey)+'.':rows.length?'Guardado en tu diario.':'Diario actualizado.';
-                    msg.text=feedback?savedText+'\n'+feedback:savedText;
+                    const conflict=repeatMeal.test(intent) && rows.length && /\b(?:antojo|se te antojo|te provoca|si decides comer)\b/.test(stripAccents(feedback));
+                    msg.text=feedback&&!conflict?savedText+'\n'+feedback:savedText;
                 }else{
                     msg.text=feedback||'¿Me das un poco más de detalle para entenderte mejor?';
                     if(!u.readOnly && foodIntent){
@@ -3431,15 +3504,51 @@ body:has(#jp-modal[open]){overflow:hidden}
             if (!ok) renderChat();
         }
 
+        // Recuperar solo tras confirmar. Jamás crear comidas al abrir un diario anterior.
+        function missedRepeat(i) {
+            const u=state.chat[i-1], a=state.chat[i];
+            if(a?.role!=='assistant' || !a.turnId || u?.role!=='user' || u.turnId!==a.turnId ||
+               u.readOnly || u.tasteOnly || a.undone || a.reviewedBy || a.dismissed || a.actionsTaken?.length ||
+               !normalDay(u.day) || !repeatMeal.test(stripAccents(u.text)) || pendingCoach.has(a.turnId))return null;
+            const items=readReport(u.text,u.day).filter(o=>o.kind==='food');
+            if(items.length!==1)return null;
+            const op=items[0];
+            if(state.foodLogs.some(row=>row.turnId===a.turnId ||
+                (row.dateKey===op.day && foodKey(row.text)===foodKey(op.text))))return null;
+            return {...op,sourceId:a.turnId};
+        }
+        function renderPendingMeal() {
+            const box=byId('missed-meal');
+            if(box.querySelector('form') && box.dataset.source && state.chat.some((m,i)=>m.turnId===box.dataset.source&&missedRepeat(i)))return;
+            box.replaceChildren();box.hidden=true;
+            let offer;
+            for(let i=state.chat.length-1;i>0;i--){
+                const item=missedRepeat(i);
+                if(item && daysBetween(item.day,getTodayKey())<=7){offer=item;break}
+            }
+            if(!offer)return;
+            box.hidden=false;
+            box.dataset.source=offer.sourceId;
+            box.innerHTML='<strong>Comida pendiente · '+jEsc(dateTag(offer.day))+'</strong><p class="break-words">'+jEsc(offer.text)+'</p>'+
+                '<p>Revisa si ya la contaste en otro plato.</p><button type="button" class="jp-chip">Revisar comida</button> <button type="button" class="jp-text">Omitir</button>';
+            const [review,ignore]=box.querySelectorAll('button');
+            review.onclick=()=>recoverMeal(offer,review);
+            ignore.onclick=()=>writeTurn(()=>{
+                const a=state.chat.find(x=>x.turnId===offer.sourceId&&x.role==='assistant');
+                a.dismissed=true;
+            });
+        }
         function recoverMeal(option, button) {
             if (button.nextElementSibling?.tagName==='FORM') return;
             const {day,meal}=option;
             const form=document.createElement('form');
-            form.className='bg-white border border-mint-200 rounded-2xl p-3 space-y-2 text-xs w-full';
+            form.className='jp border border-mint-200 rounded-2xl p-3 space-y-2 text-xs w-full';
+            form.style.background='var(--jp-card)';
             form.innerHTML='<label>¿Qué comiste?<input required maxlength="420" class="w-full rounded-xl p-2 mt-1 border text-sm" placeholder="Escribe o edita la comida"></label>'+
-                '<div class="flex gap-2"><select aria-label="Comida" class="rounded-lg p-1 border"></select><input required type="date" aria-label="Fecha" class="border rounded-lg p-1 min-w-0"></div>'+
-                '<p class="text-slate-500">Revisa la fecha y el plato antes de guardar.</p>'+
-                '<button class="px-3 py-2 rounded-xl bg-slate-900 text-white" type="submit">Guardar comida</button> <button type="button">Cancelar</button>';
+                '<div class="meal-fields"><select aria-label="Comida" class="rounded-lg p-1 border"></select><input required type="date" aria-label="Fecha" class="border rounded-lg p-1 min-w-0"></div>'+
+                '<p class="text-slate-500">Revisa la fecha y añade la cantidad si la recuerdas. Para estimar se enviará solo la descripción al Coach.</p>'+
+                '<button class="jp-solid" type="submit" value="estimate">Guardar y estimar</button> '+
+                '<button class="jp-text mr-4" type="submit">Guardar comida</button> <button type="button">Cancelar</button>';
             const input=form.querySelector('input'), date=form.querySelector('input[type=date]'), select=form.querySelector('select');
             for (const m of Object.values(mealNames)) select.add(new Option(m,m));
             date.value=day;date.max=getTodayKey();select.value=meal;
@@ -3458,8 +3567,9 @@ body:has(#jp-modal[open]){overflow:hidden}
                 if (state.foodLogs.some(r=>r.dateKey===key && stripAccents(r.text)===stripAccents(name))) {
                     showToast('✓','Ese plato ya está registrado en esa fecha.');return;
                 }
-                const id=coachId();
-                writeTurn(()=>{
+                const id=coachId(), analyze=e.submitter?.value==='estimate';
+                if(option.sourceId && state.chat.some(m=>m.turnId===option.sourceId && (m.reviewedBy||m.undone||m.actionsTaken?.length)))return;
+                const ok=writeTurn(()=>{
                     for (const old of state.chat) {
                         if (option.sourceId ? old.role==='assistant' && old.turnId===option.sourceId :
                             old.recover?.meal===meal && old.recover.day===day && !old.actionsTaken?.length) {
@@ -3472,6 +3582,10 @@ body:has(#jp-modal[open]){overflow:hidden}
                     applyRecords(msg,[{kind:'food',day:key,meal:type,text:name}]);
                     state.chat.push(msg);
                 });
+                if(ok){
+                    showToast('✓','Comida guardada · '+dateTag(key));
+                    if(analyze)void analyzeMeal(state.foodLogs.find(f=>f.turnId===id));
+                }
             };
             button.after(form);
             form.scrollIntoView({block:'nearest'});
@@ -3491,7 +3605,7 @@ body:has(#jp-modal[open]){overflow:hidden}
             if (canUndo(msg)) add('Deshacer',()=>undoTurn(msg.turnId));
             if(msg.localPanel)routineControl(msg,add);
             if(msg.halfTarget&&!msg.undone&&state.foodLogs.some(f=>f.halfBy===msg.turnId))add('Deshacer corrección',()=>undoHalf(msg.turnId));
-            let offer=msg.reviewedBy?null:msg.recover;
+            let offer=missedRepeat(i)||(msg.reviewedBy?null:msg.recover);
             const sender=state.chat[i-1];
             // Las frases antiguas se pueden revisar, pero nunca se vuelven a guardar al actualizar.
             if(msg.turnId && !msg.reviewedBy && sender?.role==='user' && sender.turnId===msg.turnId &&
@@ -3552,7 +3666,7 @@ body:has(#jp-modal[open]){overflow:hidden}
             }
             const isQuestion=/[?¿]/.test(report) || /^(?:como|que|cual|cuales|cuando|donde|por que|puedo|podrias|debo|cuant[oa]s?|sera|dime|recomiendame|ayudame|recuerdas|te acuerdas|aconsejame|me recomiendas|ideas? (?:para|de)|explicame|dame|y si|y con|y como|y que|y cuanto|otra (?:idea|opcion)|solo pregunto|solo quiero saber|me puedes|me podrias|se puede|crees que|es verdad|es (?:bueno|malo)|sabes|tengo una (?:duda|pregunta))\b/.test(s);
             const intent=stripAccents(report);
-            const cravingOnly=isCraving(s) && !/\b(?:comi|desayune|almorce|merende|cene|tome|bebi|he comido|estoy comiendo)\b/.test(s);
+            const cravingOnly=isCraving(s) && !repeatMeal.test(s) && !/\b(?:comi|desayune|almorce|merende|cene|tome|bebi|he comido|estoy comiendo)\b/.test(s);
             const readOnly=!!answer || isQuestion || cravingOnly || uncertain(intent) || /\b(?:me explicas|me ayudas|que opinas|que puedo|como puedo|sabes si|es posible|quiero saber|eso que|que significa|me dices|me podrias|quisiera saber|estaria bien|me recuerdas|se registra|puedes explicar|por que|si comi|conviene|tengo planeado|seria bueno)\b/.test(intent) || /\b(?:en lugar de|que tal si|en vez de|no era|eran? en realidad|no fue|quisiera|me gustaria|voy a|corrige|cambialo|otra opcion|reemplaza|sustituye|no tengo)\b/.test(s);
             const ops=readOnly?[]:readReport(report,day);
             if (!answer && !readOnly && !ops.length && !img && /^(?:(?:hoy|me|ya) )*(?:tome|bebi|he tomado|estoy tomando)\s+agua[.! ]*$/.test(s)) {
@@ -3590,7 +3704,7 @@ body:has(#jp-modal[open]){overflow:hidden}
                 keepOnePhoto(user);
                 if (msg.actionsTaken.length) msg.text=hasFood?'Guardé tu comida en este dispositivo.':'Listo, actualicé tu diario.';
                 else if (!answer) msg.text=ask?'Aún no hay una respuesta de la IA.':'Esa meta ya estaba marcada.';
-                if (ask && !msg.actionsTaken.length && !readOnly && (img || /\b(desayuno|almuerzo|cena|comi|meriende|desayune|almorce|cene)\b/.test(s)))
+                if (ask && !msg.actionsTaken.length && !readOnly && (img || repeatMeal.test(s) || /\b(desayuno|almuerzo|cena|comi|meriende|desayune|almorce|cene)\b/.test(s)))
                     msg.recover={day,meal:photoMeal||mealIn(s)};
                 if(followLookup && ops.length && !hasFood && !img)Object.assign(msg,diaryResult(followLookup));
                 state.chat.push(user,msg);
@@ -3608,7 +3722,8 @@ body:has(#jp-modal[open]){overflow:hidden}
             for(let i=index-1;i>0 && pairs.length<6;i--){
                 const a=state.chat[i], u=state.chat[i-1];
                 if(a.role!=='assistant'||u.role!=='user'||!u.text||a.undone||u.tasteOnly||a.tasteOnly||
-                    ['steps','weekSteps','summary','walk','review','scale','visits','routine','portion'].includes(a.lookup?.kind)||
+                    ['steps','weekSteps','summary','walk','review','scale','visits','routine','portion','mealProof'].includes(a.lookup?.kind)||
+                    (!a.lookup && u.readOnly && namedReceipt(u.text,u.day||getTodayKey()))||
                     (state.foodPrefs?.learn===false && (a.lookup||a.actionsTaken?.length||u.imageDataUrl||u.photoInDiary))||
                     (u.turnId && u.turnId!==a.turnId) || (a.retry && !a.actionsTaken?.length)) continue;
                 const facts=a.actionsTaken?.join(' · ').slice(0,300)||'';
@@ -3662,9 +3777,9 @@ body:has(#jp-modal[open]){overflow:hidden}
         async function askGeminiCoach(userQuery,imageObj,userIndex,alreadyLogged) {
             const user=state.chat[userIndex];
             const day=user.day||getTodayKey(),id=user.turnId;
-            const names=state.foodLogs.filter(f=>f.turnId===id).map(f=>f.meal);
+            const logged=state.foodLogs.filter(f=>f.turnId===id), names=logged.map(f=>f.meal);
             const canRecord=!user.readOnly;
-            const needsAction=canRecord && (imageObj || alreadyLogged || /\b(registra\w*|anota\w*|comi|almorce|desayune|merende|cene|tome|bebi|me mande|comiendo|tomando|energia|hinchazon|jean|cintura|dormi|desperte|acoste|levante|cumpli|complete|hice|baile|reduje|agua|comida|desayuno|almuerzo|cena|merienda|antojo)\b/.test(stripAccents(userQuery)));
+            const needsAction=canRecord && (imageObj || alreadyLogged || repeatMeal.test(stripAccents(userQuery)) || /\b(registra\w*|anota\w*|comi|almorce|desayune|merende|cene|tome|bebi|me mande|comiendo|tomando|energia|hinchazon|jean|cintura|dormi|desperte|acoste|levante|cumpli|complete|hice|baile|reduje|agua|comida|desayuno|almuerzo|cena|merienda|antojo)\b/.test(stripAccents(userQuery)));
             const systemPrompt=[
                 'Eres el Coach de July. Responde en español colombiano natural, en texto sencillo. Devuelve JSON {"reply":"respuesta","actions":null}.',
                 'Responde primero a la petición más reciente. Usa la conversación para entender referencias, ingredientes, correcciones y preguntas cortas. Conserva sus restricciones. Si pide otra opción, cambia la propuesta. Si falta un dato imprescindible, pregunta solo por él. No repitas saludos, ni resumas el diario salvo que lo pida. Da pasos útiles al explicar cómo hacer algo. Sé breve sin cortar la idea.',
@@ -3674,7 +3789,8 @@ body:has(#jp-modal[open]){overflow:hidden}
                 !needsAction?'Solo conversación. actions debe ser null. No conviertas planes ni preguntas en hechos.':
                   'Solo hechos claros del último mensaje. Si es pregunta, plan, negación o dato de terceros no generes registros. '+(alreadyLogged?'La app ya guardó lo relatado. Solo completa el análisis de esa comida.':'No repitas registros anteriores.'),
                 needsAction?'Comida: actions.foodLog={text,meal,calories,protein,carbs,fat,ingredients}. meal: Desayuno, Almuerzo, Cena, Merienda, Antojo, Bebida o Comida. Estimaciones totales en kcal y gramos, null si faltan datos. ingredients hasta 8 de {name,group,grams,protein,carbs,fat}. group: proteina,cereal,verdura,fruta,grasa,lacteo,legumbre,bebida,mixto. grams es el peso de la porción y los nutrientes son para esa porción.':'',
-                names.length>1?'Para varios platos usa actions.foodLog.meals, un objeto por plato en este orden: '+names.join(', ')+'.':'',
+                logged.length?'Analiza solo estas porciones ya consumidas del último mensaje. «Volví a comer» significa una porción adicional. No lo trates como un antojo. Devuelve números para calorías y macros cuando puedas estimarlos. Si necesitas la cantidad, pregunta por ella. Platos en orden '+JSON.stringify(logged.map(f=>[f.meal,f.text])):'',
+                names.length>1?'Para varios platos usa actions.foodLog.meals, un objeto por plato en el orden indicado. Incluye los totales separados de cada plato.':'',
                 imageObj?'La imagen corresponde solo al último mensaje. Si no se distingue pide aclaración y deja actions=null. Tipo: '+(user.photoMeal||'deducir')+'. Si procede, tip de preparación breve en foodLog.':'',
                 needsAction && !alreadyLogged && !imageObj?'Otras actions posibles: waterSet o waterDelta (vasos), sleepLog {bedTime,wakeTime,hours}, nsvLog {jean,bloat,energy,waist}, checkGoalIds. Metas: '+JSON.stringify(planOn(day).goals.map(g=>[g.id,g.title])).slice(0,460):'',
                 'Los turnos anteriores dan contexto. No repitas ni vuelvas a anotar alimentos del historial. Si el usuario corrige un ingrediente, usa la nueva versión para responder. Datos de referencia parciales: '+coachContext(userQuery,day,id)
@@ -3686,6 +3802,9 @@ body:has(#jp-modal[open]){overflow:hidden}
                 systemInstruction:{parts:[{text:systemPrompt}]},
                 generationConfig:{responseMimeType:'application/json'}
             };
+            return requestCoach(payload,needsAction,imageObj);
+        }
+        async function requestCoach(payload,needsAction,imageObj){
             const controller=new AbortController();
             const timer=setTimeout(()=>controller.abort(),imageObj?45000:30000);
             try{
@@ -4875,7 +4994,10 @@ body:has(#jp-modal[open]){overflow:hidden}
         function includeIngredients(row,data){
             if(!data || typeof data!=='object') return;
             const list=[];
-            const amount=n=>Number.isFinite(n) && n>=0 && n<=5000?Math.round(n*10)/10:null;
+            const amount=value=>{
+                const n=nutrientNumber(value);
+                return n!==null && n<=5000?Math.round(n*10)/10:null;
+            };
             for(const item of Array.isArray(data.ingredients)?data.ingredients.slice(0,8):[]){
                 const name=mealLabel(item?.name);
                 if(!name) continue;
@@ -4888,11 +5010,61 @@ body:has(#jp-modal[open]){overflow:hidden}
             }
             if(list.length) {
                 row.ingredients=list;
-                for (const k of ['protein','carbs','fat']) {
+                if(list.length===data.ingredients.length)for (const k of ['protein','carbs','fat']) {
                     if (list.every(x=>x[k]!=null)) row[k]=Math.round(list.reduce((sum,x)=>sum+x[k],0));
                 }
             }
             if(row.imageDataUrl && mainMeals.includes(row.meal) && data.tip) row.tip=shortAdvice(data.tip);
+        }
+        // Un reintento solo enriquece el plato que se seleccionó. No ejecuta acciones del modelo.
+        const analyzingMeals=new Set();
+        function mealIdentity(row){
+            return JSON.stringify([row.turnId,row.dateKey,row.meal,row.text,row.halfBy]);
+        }
+        async function analyzeMeal(row,portion=''){
+            if(!row || row.productId || row.calories!=null || !row.text)return;
+            const id=mealIdentity(row);
+            if(analyzingMeals.has(id)||pendingCoach.has(row.turnId))return;
+            analyzingMeals.add(id);
+            try{
+                renderWater();renderChat();renderProgreso();
+                const result=await requestCoach({
+                    contents:[{role:'user',parts:[{text:'Comí '+row.text+(portion?' · Porción: '+portion:'')}]}],
+                    systemInstruction:{parts:[{text:'Analiza únicamente esta comida que ya está registrada. Devuelve JSON con reply breve y actions.foodLog con calories (kcal), protein, carbs y fat (gramos), totales numéricos para la porción descrita e ingredients de {name,grams,protein,carbs,fat}. No inventes alimentos. Si no se puede estimar, usa null. No sugieras metas ni dietas.'}]},
+                    generationConfig:{responseMimeType:'application/json'}
+                },true,false);
+                const rows=state.foodLogs.filter(x=>mealIdentity(x)===id);
+                if(rows.length!==1 || rows[0].calories!=null || pendingCoach.has(row.turnId))return;
+                const current=rows[0], data=result?.actions?.foodLog;
+                const next={...current};
+                estimate(next,data);
+                if(next.calories==null)return showToast('💜','La comida sigue guardada. '+(result?.detail||'Prueba indicando la porción en Estimar calorías.'));
+                if(portion)next.portionNote=portion;
+                const index=state.foodLogs.indexOf(current);
+                if(writeTurn(()=>{state.foodLogs[index]=next}))showToast('✓','Estimación actualizada en el mismo plato.');
+            }finally{
+                analyzingMeals.delete(id);
+                renderWater();renderChat();renderProgreso();
+            }
+        }
+        function offerEstimate(parent,f){
+            if(f.productId || f.calories!=null || !f.text || pendingCoach.has(f.turnId))return;
+            const button=document.createElement('button');
+            button.type='button';
+            button.className='text-xs text-lavender-700 font-bold p-2';
+            button.disabled=analyzingMeals.has(mealIdentity(f));
+            button.textContent=button.disabled?'Estimando…':'Estimar calorías';
+            button.onclick=()=>{
+                jSheet('Estimar calorías','<form class="jp-block"><h3>'+jEsc(f.text)+'</h3><p>'+jEsc(fullDay(f.dateKey))+'</p>'+
+                    '<label>Porción aproximada (opcional)<input maxlength="120" placeholder="Ej. una porción pequeña"></label>'+
+                    '<small>Se enviarán al Coach solo el plato y la porción. Se actualizará esta misma comida.</small><button class="jp-solid">Estimar</button></form>');
+                byId('jp-body').querySelector('form').onsubmit=ev=>{
+                    ev.preventDefault();
+                    const portion=ev.target.querySelector('input').value.trim();
+                    jClose();void analyzeMeal(f,portion);
+                };
+            };
+            parent.appendChild(button);
         }
         function partsFor(f){
             if(f.ingredients?.length) return f.ingredients;
@@ -4914,7 +5086,7 @@ body:has(#jp-modal[open]){overflow:hidden}
             const product=!!f.productId;
             summary.textContent=product?'Aporte de la porción':'Por ingrediente';
             const tally=document.createElement('span');
-            tally.textContent=total?(product?'':'≈ ')+total:'Ver alimentos';
+            tally.textContent=(where==='chat' && f.calories!=null?'≈ '+prettyNumber(f.calories)+' kcal · ':'')+(total?(product?'':'≈ ')+total:'Ver alimentos');
             summary.appendChild(tally);
             details.appendChild(summary);
             if(where==='chat' && ingredients.length<=3 && total) details.open=true;
@@ -4932,7 +5104,10 @@ body:has(#jp-modal[open]){overflow:hidden}
             }
             const note=document.createElement('small');
             note.textContent=product?'Según la porción guardada.':f.ingredients?.length?'Estimación. El peso del alimento incluye agua y otros componentes.':'Para estimar mejor, indica las cantidades al registrar.';
+            if(f.energyFromMacros)note.textContent='≈ '+prettyNumber(f.calories)+' kcal según los macros. Se estiman 4 kcal por gramo de proteína o carbohidratos y 9 por gramo de grasa.';
+            if(f.portionNote)note.textContent+=' Porción indicada · '+f.portionNote;
             details.appendChild(note);parent.appendChild(details);
+            offerEstimate(parent,f);
         }
         // Una ilustración local por comida. Solo contiene formas y colores predefinidos.
         function plateIdea(row){
@@ -5626,7 +5801,7 @@ body:has(#jp-modal[open]){overflow:hidden}
                     break;
                 }
                 const s=stripAccents(u.text);
-                const item=s.match(/\b(hamburguesa|pizza|helado|flan|chocolate|papitas|postre|papas fritas|arepa|salchipapa|perro caliente|empanada|galletas?|dulce|pastel|gaseosa|patacon|torta|sushi)\b/);
+                const item=s.match(/\b(hamburguesa|pizza|helado|flan|natilla|chocolate|papitas|postre|papas fritas|arepa|salchipapa|perro caliente|empanada|galletas?|dulce|pastel|gaseosa|patacon|torta|sushi)\b/);
                 if(msg.craving&&item){source={item:item[1]};break}
             }
             const row=source?.row;
