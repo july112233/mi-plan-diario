@@ -3,5 +3,21 @@
   "main": "worker.mjs",
   "compatibility_date": "2025-12-01",
   "workers_dev": true,
-  "keep_vars": true
+  "keep_vars": true,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "ALERTS",
+        "class_name": "DiarioAlerts"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "avisos-v1",
+      "new_sqlite_classes": [
+        "DiarioAlerts"
+      ]
+    }
+  ]
 }

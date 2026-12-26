@@ -1,7 +1,43 @@
 // Mi Plan Diario · Coach. Cloudflare Worker ES module. Único secreto: GEMINI_API_KEY.
 // El cliente actual usa POST / con el formato REST de Gemini. GET /health no usa cuota.
 import diaryHTML from './index.html';
-const VERSION = 'coach-2026-12-24.1';
+import { DiarioAlerts } from './avisos.mjs';
+import { alertsWorker } from './avisos-sw.mjs';
+import alertsPage from './avisos.html';
+export { DiarioAlerts };
+
+const alertsRoot='/plan/avisos/';
+async function handleAlerts(request,env,url) {
+  const path=url.pathname.slice(alertsRoot.length);
+  const get=['GET','HEAD'].includes(request.method);
+  const reply=(body,type,status=200)=>new Response(request.method==='HEAD'?null:body,{status,headers:{
+    'Content-Type':type+'; charset=utf-8','X-Content-Type-Options':'nosniff','Cache-Control':'no-store',
+    'Referrer-Policy':'same-origin','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+  }});
+  if(get&&path==='')return reply(alertsPage,'text/html');
+  if(get&&path==='sw.js')return reply(alertsWorker,'application/javascript');
+  if(get&&path==='manifest.webmanifest')return reply(JSON.stringify({
+    name:'Mi Plan Avisos',short_name:'Avisos',scope:alertsRoot,start_url:alertsRoot,id:alertsRoot,
+    display:'standalone',lang:'es-CO',background_color:'#f6f5fc',theme_color:'#f6f5fc',
+    icons:[{src:'/plan/july.png',type:'image/png',sizes:'192x192'},{src:'/plan/july.svg',type:'image/svg+xml',sizes:'any'}]
+  }),'application/manifest+json');
+  const setup=request.method==='GET'&&path==='key';
+  const post=request.method==='POST'&&path==='api';
+  if(!setup&&!post)return reply('{}','application/json',404);
+  const origin=request.headers.get('Origin')??(request.headers.get('Sec-Fetch-Site')==='same-origin'?url.origin:null);
+  if(post && (origin!==url.origin || request.headers.get('X-Mi-Plan')!=='avisos' ||
+      !/^application\/json(?:;|$)/i.test(request.headers.get('Content-Type')||'')))return reply('{}','application/json',403);
+  let body;
+  if(post){
+    try{body=JSON.stringify(await readPayload(request,Date.now()+8000,4096))}
+    catch(e){return reply('{}','application/json',e.status||400)}
+  }
+  if(!env.ALERTS)return reply('{}','application/json',503);
+  const clock=env.ALERTS.get(env.ALERTS.idFromName('mis-avisos-v1'));
+  return clock.fetch('https://avisos.internal/'+path,setup?{}:{method:'POST',body});
+}
+
+const VERSION = 'coach-2026-12-25.2';
 const ORIGIN = 'https://dynamic-alpaca-4f134b.netlify.app';
 const API = 'https://generativelanguage.googleapis.com/v1beta/models';
 const DEADLINE_MS = 12500;
@@ -60,11 +96,11 @@ async function bounded(until, task, onTimeout) {
   }
 }
 
-async function readPayload(request, until) {
+async function readPayload(request, until, limit=MAX_BYTES) {
   if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('content-type') || ''))
     throw problem(415, 'CONTENT_TYPE', 'Usa Content-Type application/json.');
   const large = () => problem(413, 'TOO_LARGE', 'La solicitud supera 12 MiB. Reduce el tamaño de la foto.');
-  if (Number(request.headers.get('Content-Length')) > MAX_BYTES) throw large();
+  if (Number(request.headers.get('Content-Length')) > limit) throw large();
   const reader = request.body?.getReader();
   if (!reader) throw problem(400, 'EMPTY_BODY', 'Falta el cuerpo de la solicitud.');
   const raw = await bounded(until, async signal => {
@@ -77,7 +113,7 @@ async function readPayload(request, until) {
         const { value, done } = await reader.read();
         if (done) break;
         size += value.byteLength;
-        if (size > MAX_BYTES) { cancel(); throw large(); }
+        if (size > limit) { cancel(); throw large(); }
         text += decoder.decode(value, { stream: true });
       }
       return text + decoder.decode();
@@ -94,6 +130,7 @@ const CONTRACT = 'Devuelve solo un objeto JSON con "reply" (texto breve y humano
   'En actions usa únicamente waterSet, waterDelta, checkGoalIds, nsvLog, foodLog o sleepLog según corresponda. ' +
   'Distingue una comida ya consumida de un deseo, un plan, una duda o el relato de otra persona. Si alguien más preparó o trajo lo que la usuaria comió, el registro sigue siendo de la usuaria. ' +
   'Si solo expresa un antojo, actions debe ser null. Ayúdala a decidir, sin animarla automáticamente a comer algo ni presionarla para evitarlo. Si ya te dijo qué quiere, responde a eso. Ofrece alternativas satisfactorias si las pide. ' +
+  'Cuando consulte por su alimentación, parte de un dato comprobable y sugiere una sola acción práctica y amable. Una estimación no es un límite ni un diagnóstico. Nunca uses calorías o pasos como permiso para comer ni igualar gasto e ingesta. '+
   'Apoya hábitos y bienestar. No prescribas pérdida de peso, metas de ingesta, restricciones, ayunos, sustitución de comidas por agua ni compensaciones. Para cambios de peso en adolescentes sugiere una consulta individual con un profesional. ' +
   'Entiende matices y contexto en sus gustos (ej. no le gusta la ensalada en general, pero sí la ensalada César de pollo de su universidad). ' +
   'NUNCA respondas frases robóticas de sistema como "No hice cambios en tu diario. ¿Qué dato quieres consultar?". ' +
@@ -353,7 +390,9 @@ async function servePlan(path,method) {
 export default {
   async fetch(request, env) {
     const start = Date.now();
-    const path = new URL(request.url).pathname;
+    const url=new URL(request.url);
+    const path=url.pathname;
+    if(path.startsWith(alertsRoot))return handleAlerts(request,env,url);
     if (['GET','HEAD'].includes(request.method) &&
         ['/plan/','/plan','/plan/manifest.webmanifest','/plan/july.png','/plan/july.svg'].includes(path)) return servePlan(path,request.method);
     // Algunos navegadores omiten Origin en POST de la misma web.

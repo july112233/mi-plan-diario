@@ -1,0 +1,1 @@
+{"name":"mi-plan-avisos","private":true,"type":"module","dependencies":{"@block65/webcrypto-web-push":"2.0.0","uint8array-extras":"1.5.0"}}

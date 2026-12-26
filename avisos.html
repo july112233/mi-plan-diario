@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f5fc">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Avisos">
+<link rel="apple-touch-icon" href="/plan/july.png">
+<link rel="manifest" href="/plan/avisos/manifest.webmanifest">
+<title>Mi Plan · Avisos</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5fc;color:#231f42;font:16px/1.45 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}main{max-width:476px;margin:auto;padding:max(20px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
+header{background:radial-gradient(ellipse at 100% 118%,#d473ea,transparent 65%),linear-gradient(140deg,#331986,#7442ee);position:relative;border-radius:30px;padding:24px 19px;overflow:hidden;color:white}
+header svg{position:absolute;right:0;top:4px;width:37%;transform:rotate(13deg)}
+header b{color:#ddff96;font-size:11px;text-transform:uppercase;letter-spacing:.16em}
+h1,h2,p{margin:0}h1{letter-spacing:-.06em;font-size:34px;line-height:1.08;margin:8px 0 6px}h2{font-size:19px;letter-spacing:-.04em}header p{width:68%;font-size:14px;color:#f5edff}
+section{background:white;border:1px solid #eceaf5;border-radius:24px;margin:14px 0;padding:18px;box-shadow:0 10px 30px -20px #3d267833}
+small,.note,footer{font-size:13px;color:#655f7c}ol{padding:0;list-style:none;counter-reset:step;margin-bottom:10px}
+li{padding-left:41px;position:relative;margin:0 0 20px;font-size:15px}li:before{counter-increment:step;content:counter(step);background:#eee7ff;color:#602aca;font-weight:bold;position:absolute;left:0;top:1px;width:30px;height:30px;border-radius:10px;display:grid;place-items:center}
+button,input{font:inherit}button{font-weight:700;border:0;border-radius:16px;padding:14px 10px;width:100%;background:#6737d8;color:white;cursor:pointer}button:disabled{opacity:.56}button:active{transform:scale(.98)}button.alt{background:#f1edff;color:#5627b6;margin-top:10px}button.off{background:transparent;color:#9c2f53;font-size:14px;padding-bottom:2px}
+.row{display:flex;align-items:center;gap:8px;padding:15px 0;border-bottom:1px solid #8882aa24}label{display:flex;align-items:center;flex:1;gap:10px;font-size:15px;font-weight:600}input[type=time]{padding:8px 6px;border:0;background:#f2effc;border-radius:10px;width:115px;font-weight:650;color:#4a3481;min-height:44px}
+input[type=checkbox]{accent-color:#6d38dd;width:21px;height:21px;margin:0;flex:none}input:disabled{opacity:.45}
+#state{background:#f2eeff;border-radius:15px;padding:12px 14px;margin:16px 0;color:#52318b;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+#state[data-ok=yes]{color:#07624d;background:#e1f9ef}#state[data-ok=error]{background:#fff0eb;color:#8a3121}
+footer{text-align:center}a{font-weight:700;color:#6834cc;text-decoration:none;display:inline-block;padding:12px 4px}
+@media(prefers-color-scheme:dark){body{background:#171629;color:#f9f7ff}section{background:#272440;border-color:#35314e}small,.note,footer{color:#c7c2de}a,button.off{color:#d5c9ff}input[type=time]{background:#42395e;color:white;color-scheme:dark}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <b>Mi Plan • July</b>
+ <h1>Mis avisos</h1>
+ <p>Un momento para ti, incluso con la app cerrada.</p>
+ <svg viewBox="0 0 136 143" aria-hidden="true">
+ <defs><linearGradient id="bell" x2="0.8" y2="1"><stop stop-color="#fff3b0"/><stop offset=".48" stop-color="#ffcd59"/><stop offset="1" stop-color="#ff8e64"/></linearGradient></defs>
+ <g fill="none" stroke="white" stroke-width="2.8" opacity=".8" stroke-linecap="round"><path d="M24 53q1-11 10-18M16 52q1-15 12-24M110 53q-1-11-10-18M119 52q-1-15-12-24"/></g>
+ <ellipse cx="68" cy="102" rx="13" ry="14" fill="#ff8c88"/><circle cx="68" cy="35" r="9" fill="#ffbeb6"/>
+ <path fill="url(#bell)" d="M68 32Q39 32 37 65Q36 78 25 88Q16 103 43 104H95Q118 103 111 89Q100 78 99 65Q97 32 68 32"/>
+ <path d="M49 58q2-9 12-13" fill="none" stroke="#fffbd0" stroke-width="6" stroke-linecap="round"/>
+ <path d="M56 69v4m24-4v4M62 77q6 7 12 0" stroke="#471951" stroke-width="4" stroke-linecap="round" fill="none"/>
+ <path d="M38 108q1 12 10 13q-9 1-10 13q-1-12-10-13q9-1 10-13M92 7q1 10 9 11q-8 1-9 11q-1-10-9-11q8-1 9-11" fill="#edff97"/></svg>
+</header>
+<section id="install" hidden>
+ <h2>Actívalos en tu iPhone</h2>
+ <ol>
+  <li>Abre esta página en <b>Safari</b>. Toca <b>Compartir</b> en el menú.</li>
+  <li>Elige <b>Agregar a pantalla de inicio</b>. Si aparece <b>Abrir como app web</b>, déjalo encendido y toca <b>Agregar</b>.</li>
+  <li>Abre el nuevo icono <b>Avisos</b>, revisa las horas y toca <b>Activar y probar</b>. Elige <b>Permitir</b> en el aviso del iPhone.</li>
+ </ol>
+ <p class="note">Requiere iOS 16.4 o posterior. Si ya tienes el icono, ábrelo para cambiar tus horarios.</p>
+</section>
+<section id="settings" hidden>
+ <h2>Tu horario diario</h2>
+ <small>Hora de Colombia · Elige los avisos que quieras.</small>
+ <div class="row"><label><input id="use-water" type="checkbox" checked>Agua</label><input type="time" id="water" value="10:30" aria-label="Hora del agua"></div>
+ <div class="row"><label><input id="use-lunch" type="checkbox" checked>Almuerzo</label><input type="time" id="lunch" value="13:00" aria-label="Hora de almorzar"></div>
+ <div class="row"><label><input id="use-night" type="checkbox" checked>Cierre del día</label><input type="time" id="night" value="20:30" aria-label="Hora de cierre"></div>
+ <div id="state" role="status">Preparando tus avisos…</div>
+ <button id="start" disabled>Activar y probar</button>
+ <button class="alt" id="test" hidden>Enviar prueba</button>
+ <button class="alt" id="retry" hidden>Volver a comprobar</button>
+ <button class="off" id="stop" hidden>Desactivar y borrar suscripción</button>
+ <p class="note" style="margin-top:16px">Al activar, Mi Plan guarda en Cloudflare un identificador aleatorio, tu suscripción de notificaciones y estos horarios. Los avisos son generales y pueden verse en la pantalla bloqueada. Antes de quitar el icono, desactívalos aquí.</p>
+</section>
+<footer>
+ <p>Este icono solo gestiona avisos. Sigue abriendo tu diario como siempre para ver tus registros de Safari.</p>
+ <a href="/plan/" target="_blank" rel="noopener">Ir a Mi Plan ↗</a>
+</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const topics=['water','lunch','night'];
+const iphone=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const installed=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+const deviceKey='july-push-id-v1';
+let reg,appKey,sub,device,saved,busy=false;
+const timeText=ts=>new Intl.DateTimeFormat('es-CO',{timeZone:'America/Bogota',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(ts);
+function statusText(text,kind=''){
+    $('state').textContent=text;
+    $('state').dataset.ok=kind;
+}
+function values(){
+    const times={};
+    for(const key of topics)if($('use-'+key).checked)times[key]=$(key).value;
+    return times;
+}
+function controls(){
+    const ready=!!(reg&&appKey&&device),active=!!saved?.active;
+    const denied=window.Notification?.permission==='denied';
+    const times=values();
+    const valid=Object.keys(times).length>0&&Object.values(times).every(t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t));
+    const same=active&&JSON.stringify(times)===JSON.stringify(saved.times);
+    const linked=active&&!!sub&&window.Notification?.permission==='granted';
+    for(const k of topics){$('use-'+k).disabled=busy;$(k).disabled=busy||!$('use-'+k).checked}
+    $('start').disabled=busy||!valid||!ready||denied||(linked&&same);
+    $('start').textContent=linked?(same?'Avisos activados ✓':'Guardar horarios'):'Activar y probar';
+    $('test').hidden=!linked;
+    $('test').disabled=busy||!same;
+    $('stop').hidden=!(active||sub);
+    $('stop').disabled=busy;
+    $('retry').disabled=busy;
+    if(!busy&&!valid)statusText('Marca al menos un aviso y elige su hora.','error');
+}
+function deniedHelp(){
+    statusText(iphone?'En Ajustes → Notificaciones → Avisos, permite las notificaciones. Luego vuelve y toca «Volver a comprobar».':'Autoriza las notificaciones de este sitio desde los ajustes del navegador.','error');
+    $('retry').hidden=false;
+}
+function report(){
+    if(Notification.permission==='denied')return deniedHelp();
+    if(saved?.active&&sub&&Notification.permission==='granted'){
+        statusText('Activos · Próximo aviso el '+timeText(saved.next)+'.','yes');
+    }else if(saved?.active){
+        statusText('Falta volver a conectar este dispositivo. Toca «Activar y probar».','error');
+    }else statusText('Al activar recibirás un aviso de prueba. Puedes cambiar estas horas cuando quieras.');
+}
+async function request(op,fields={}){
+    const response=await fetch('./api',{method:'POST',headers:{'X-Mi-Plan':'avisos','Content-Type':'application/json'},
+        body:JSON.stringify({id:device,op,...fields}),cache:'no-store',signal:AbortSignal.timeout(18000)});
+    const result=await response.json();
+    if(!response.ok)throw Error(result.error||'red');
+    return result;
+}
+function decodeKey(s){
+    const b=s.replace(/-/g,'+').replace(/_/g,'/');
+    return Uint8Array.from(atob(b+'='.repeat((4-b.length%4)%4)),c=>c.charCodeAt(0));
+}
+async function init(){
+    if(iphone&&!installed){$('install').hidden=false;return}
+    $('settings').hidden=false;
+    if(!('serviceWorker' in navigator)||!window.Notification||!window.PushManager){
+        statusText('Este navegador no admite los avisos. En iPhone usa iOS 16.4 o posterior y abre el icono Avisos desde la pantalla de inicio.','error');
+        return;
+    }
+    busy=true;controls();
+    try{
+        device=localStorage.getItem(deviceKey);
+        if(!device){
+            device=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');
+            localStorage.setItem(deviceKey,device);
+        }
+        await navigator.serviceWorker.register('./sw.js',{scope:'./'});
+        reg=await navigator.serviceWorker.ready;
+        sub=await reg.pushManager.getSubscription();
+        const [result,info]=await Promise.all([fetch('./key',{cache:'no-store'}).then(r=>r.json()),request('status')]);
+        if(!result.key)throw Error('red');
+        appKey=decodeKey(result.key);
+        saved=info;
+        if(saved.active){
+            for(const k of topics){
+                $('use-'+k).checked=!!saved.times[k];
+                if(saved.times[k])$(k).value=saved.times[k];
+            }
+        }
+        report();
+    }catch{
+        statusText('No se pudo comprobar la conexión. Verifica que tienes internet y que el navegador permite guardar datos.','error');
+        $('retry').hidden=false;
+    }finally{busy=false;controls()}
+}
+async function act(op){
+    if(busy)return;
+    busy=true;controls();
+    try{
+        if(op==='stop'){
+            await request('stop');
+            saved=null;
+            if(sub)await sub.unsubscribe().catch(()=>false);
+            sub=null;
+            localStorage.removeItem(deviceKey);
+            statusText('Avisos desactivados. Eliminamos la suscripción y los horarios del servidor.','yes');
+            return;
+        }
+        if(op==='start'){
+            const wasActive=saved?.active&&sub&&Notification.permission==='granted';
+            if(!sub||Notification.permission!=='granted'){
+                sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:appKey});
+            }
+            if(Notification.permission!=='granted')return deniedHelp();
+            statusText('Guardando tus horarios…');
+            localStorage.setItem(deviceKey,device);
+            saved=await request('save',{subscription:sub.toJSON(),times:values()});
+            if(wasActive){report();return}
+        }
+        statusText('Enviando prueba…');
+        await request('test');
+        statusText('Prueba enviada. Si no aparece, revisa Notificaciones y el modo de concentración. Próximo aviso el '+timeText(saved.next)+'.','yes');
+    }catch(e){
+        if(Notification.permission==='denied'||e.name==='NotAllowedError')return deniedHelp();
+        if(['caducado','inactivo'].includes(e.message)){
+            saved=null;
+            if(sub)await sub.unsubscribe().catch(()=>false);
+            sub=null;
+            statusText('La suscripción caducó. Vuelve a activar los avisos.','error');
+        }else{
+            statusText(e.message==='espera'?'Espera 30 segundos antes de repetir la prueba.':
+            e.message==='envio'?'El horario está guardado, pero no pudimos enviar la prueba. Inténtalo de nuevo.':
+            op==='stop'?'No pudimos confirmar la baja. Vuelve a intentarlo con conexión.':
+            'No pudimos confirmar la operación. Comprueba tu conexión e inténtalo otra vez.','error');
+            $('retry').hidden=false;
+        }
+    }finally{busy=false;controls()}
+}
+for(const el of document.querySelectorAll('input'))el.addEventListener('change',()=>{
+    if(saved?.active&&JSON.stringify(values())!==JSON.stringify(saved.times))statusText('Toca «Guardar horarios» para aplicar los cambios.');
+    else if(appKey)report();
+    controls();
+});
+$('start').onclick=()=>act('start');
+$('stop').onclick=()=>act('stop');
+$('test').onclick=()=>act('test');
+$('retry').onclick=()=>location.reload();
+init();
+</script>
+</body>
+</html>
