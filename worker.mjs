@@ -6,6 +6,40 @@ import { alertsWorker } from './avisos-sw.mjs';
 import alertsPage from './avisos.html';
 export { DiarioAlerts };
 
+// The URL contains only three clock values. A subscription requires no account,
+// diary ID, push token or stored schedule. Fixed UTC-5 for Colombia.
+function phoneCalendar(path,method){
+  const match=/^\/plan\/horarios\/(\d{4}|x)-(\d{4}|x)-(\d{4}|x)\.ics$/.exec(path);
+  const invalid=()=>new Response(null,{status:404});
+  if(!match||!['GET','HEAD'].includes(method))return invalid();
+  const times=match.slice(1);
+  const names=['Pausa para tomar agua','Hora de almorzar','Un momento para cerrar el día'];
+  const events=new Map();
+  for(const [i,slot] of times.entries()){
+    if(slot==='x')continue;
+    if(!/^([01]\d|2[0-3])[0-5]\d$/.test(slot))return invalid();
+    if(!events.has(slot))events.set(slot,[]);
+    events.get(slot).push(names[i]);
+  }
+  if(!events.size)return invalid();
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Mi Plan//Avisos diarios//ES','CALSCALE:GREGORIAN','X-WR-CALNAME:Mi Plan'];
+  for(const [slot,topics] of events){
+    const start=new Date(Date.UTC(2026,11,26,+slot.slice(0,2)+5,+slot.slice(2))).toISOString().replace(/[:-]|\.\d{3}/g,'');
+    const label=topics.length===1?topics[0]:'Pausa de Mi Plan';
+    lines.push('BEGIN:VEVENT','UID:aviso-'+slot+'-'+times.join('-')+'@coach-july.dearme-july.workers.dev',
+      'DTSTAMP:20261226T050000Z','DTSTART:'+start,'DURATION:PT5M','RRULE:FREQ=DAILY',
+      'SUMMARY:'+label,'TRANSP:TRANSPARENT','URL:'+APP_ORIGIN+'/plan/',
+      'DESCRIPTION:'+topics.map(t=>t===names[0]?'Agua':t===names[1]?'Almuerzo':'Cierre del día').join(' / '),'BEGIN:VALARM','TRIGGER:PT0S','ACTION:DISPLAY',
+      'DESCRIPTION:'+label,'END:VALARM','END:VEVENT');
+  }
+  lines.push('END:VCALENDAR','');
+  return new Response(method==='HEAD'?null:lines.join('\r\n'),{headers:{
+    'Content-Type':'text/calendar; charset=utf-8','Content-Disposition':'inline; filename="mi-plan.ics"',
+    'Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'
+  }});
+}
+
+
 const alertsRoot='/plan/avisos/';
 async function handleAlerts(request,env,url) {
   const path=url.pathname.slice(alertsRoot.length);
@@ -37,7 +71,7 @@ async function handleAlerts(request,env,url) {
   return clock.fetch('https://avisos.internal/'+path,setup?{}:{method:'POST',body});
 }
 
-const VERSION = 'coach-2026-12-25.2';
+const VERSION = 'coach-2026-12-26.1';
 const ORIGIN = 'https://dynamic-alpaca-4f134b.netlify.app';
 const API = 'https://generativelanguage.googleapis.com/v1beta/models';
 const DEADLINE_MS = 12500;
@@ -129,7 +163,7 @@ async function readPayload(request, until, limit=MAX_BYTES) {
 const CONTRACT = 'Devuelve solo un objeto JSON con "reply" (texto breve y humano en español, tono colombiano suave) y "actions" (objeto o null). ' +
   'En actions usa únicamente waterSet, waterDelta, checkGoalIds, nsvLog, foodLog o sleepLog según corresponda. ' +
   'Distingue una comida ya consumida de un deseo, un plan, una duda o el relato de otra persona. Si alguien más preparó o trajo lo que la usuaria comió, el registro sigue siendo de la usuaria. ' +
-  'Si solo expresa un antojo, actions debe ser null. Ayúdala a decidir, sin animarla automáticamente a comer algo ni presionarla para evitarlo. Si ya te dijo qué quiere, responde a eso. Ofrece alternativas satisfactorias si las pide. ' +
+  'Si solo expresa un antojo, actions debe ser null. Ayúdala a decidir, sin animarla automáticamente a comer algo ni presionarla para evitarlo. Si ya te dijo qué quiere, responde a eso. Propón una preparación concreta que conserve el sabor o la textura que busca y explica qué aporta un ingrediente. Respeta lo que evita y lo que tiene disponible. Si la petición es abierta da dos ideas diferentes. No prometas que saben igual ni compares para elegir la de menos calorías. ' +
   'Cuando consulte por su alimentación, parte de un dato comprobable y sugiere una sola acción práctica y amable. Una estimación no es un límite ni un diagnóstico. Nunca uses calorías o pasos como permiso para comer ni igualar gasto e ingesta. '+
   'Apoya hábitos y bienestar. No prescribas pérdida de peso, metas de ingesta, restricciones, ayunos, sustitución de comidas por agua ni compensaciones. Para cambios de peso en adolescentes sugiere una consulta individual con un profesional. ' +
   'Entiende matices y contexto en sus gustos (ej. no le gusta la ensalada en general, pero sí la ensalada César de pollo de su universidad). ' +
@@ -392,6 +426,7 @@ export default {
     const start = Date.now();
     const url=new URL(request.url);
     const path=url.pathname;
+    if(path.startsWith('/plan/horarios/'))return phoneCalendar(path,request.method);
     if(path.startsWith(alertsRoot))return handleAlerts(request,env,url);
     if (['GET','HEAD'].includes(request.method) &&
         ['/plan/','/plan','/plan/manifest.webmanifest','/plan/july.png','/plan/july.svg'].includes(path)) return servePlan(path,request.method);
