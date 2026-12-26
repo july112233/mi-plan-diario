@@ -616,6 +616,10 @@ body:has(#jp-modal[open]){overflow:hidden}
 #energy-log h3{font-size:14px}
 .energy-title>div{color:var(--jp-muted);font-weight:650;font-size:15px;line-height:1.25;margin:3px 0 2px}
 #energy-log strong{color:var(--jp-ink);font-size:29px;letter-spacing:-1px}
+#energy-reference{display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;width:100%;min-height:44px;margin-top:10px;background:var(--jp-tint);color:var(--jp-accent);padding:8px 12px;border-radius:14px;font-size:12px;font-weight:650}
+#energy-reference b{display:inline-flex;align-items:center;gap:5px;font-size:13px;margin-left:auto}
+#energy-reference b::after{content:"›";font:20px/1 sans-serif}
+#plan-entry .jp-check{align-items:flex-start}
 .nutri-ring{position:relative;width:68px;height:68px;display:grid;place-items:center;flex-shrink:0;color:#ff772d;font-size:25px}
 .nutri-ring svg{position:absolute;width:100%;height:100%;inset:0}
 .nutri-ring .ring-circle[stroke-dashoffset="100"]{opacity:0}
@@ -923,12 +927,15 @@ body:has(#jp-modal[open]){overflow:hidden}
                 <section id="energy-log" class="jp jp-card" aria-label="Calorías y nutrientes de hoy">
                     <div class="jp-row">
                         <div class="energy-title">
-                            <h3>Calorías de hoy</h3>
+                            <h3>Calorías consumidas hoy</h3>
                             <div><strong id="cal-consumed">—</strong> kcal</div>
                             <small id="cal-remaining-text"></small>
                         </div>
                         <span class="nutri-ring" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke-width="6" stroke="currentColor"><circle cx="32" cy="32" r="27" opacity=".16"/><circle id="ring-cal" class="ring-circle" cx="32" cy="32" r="27" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="100" stroke-linecap="round"/></svg><span>🔥</span></span>
                     </div>
+                    <button type="button" id="energy-reference" aria-haspopup="dialog" onclick="energyPlan()">
+                        <span>Referencia diaria</span><b id="plan-amount">Sin definir</b>
+                    </button>
                     <div class="energy-macros">
                         <div><span class="nutri-ring" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke-width="6" stroke="currentColor"><circle cx="32" cy="32" r="27" opacity=".16"/><circle id="ring-p" class="ring-circle" cx="32" cy="32" r="27" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="100" stroke-linecap="round"/></svg><span>🍗</span></span><b><span id="macro-p-val">—</span> g</b><small>Proteína</small></div>
                         <div><span class="nutri-ring" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke-width="6" stroke="currentColor"><circle cx="32" cy="32" r="27" opacity=".16"/><circle id="ring-c" class="ring-circle" cx="32" cy="32" r="27" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="100" stroke-linecap="round"/></svg><span>🌾</span></span><b><span id="macro-c-val">—</span> g</b><small>Carbos</small></div>
@@ -1917,11 +1924,65 @@ body:has(#jp-modal[open]){overflow:hidden}
             });
         }
 
+        // Solo muestra una indicación ya recibida. Ignora los valores fijos de versiones anteriores.
+        function currentEnergyPlan(){
+            const ref=jData().energyPlan;
+            const valid=n=>Number.isInteger(n)&&/^[1-9]\d{3}$/.test(String(n));
+            if(ref?.source!=='consultation'||!valid(ref.from)||!valid(ref.to)||ref.to<ref.from)return null;
+            return ref;
+        }
+        function energyPlanLabel(ref){
+            if(!ref)return 'Sin definir';
+            return localNumber(ref.from)+(ref.from===ref.to?'':' – '+localNumber(ref.to))+' kcal';
+        }
+        function energyPlan(){
+            const ref=currentEnergyPlan();
+            jSheet('Referencia diaria',`<div class="jp-block">
+                <h3>${ref?energyPlanLabel(ref):'¿Cuántas calorías necesito?'}</h3>
+                <p>${ref?'Esta es la referencia que anotaste de tu consulta. Es orientativa y puede variar de un día a otro.':'Tu edad, tu crecimiento y tu actividad también influyen. Si aún no tienes una indicación de tu nutricionista o médico, deja este espacio sin definir.'}</p>
+                <p>Las calorías de hoy son una estimación de lo que registraste. Puedes comer si tienes hambre.</p>
+                </div>
+                <button type="button" class="jp-solid" id="plan-edit">${ref?'Editar indicación':'Ya tengo una indicación'}</button>
+                ${ref?'<button type="button" class="jp-soft" id="plan-clear">Quitar referencia</button>':''}
+                <small>Se guarda en este dispositivo. Los pasos y los anillos no cambian esta referencia.</small>`);
+            byId('plan-edit').onclick=()=>editEnergyPlan(ref);
+            if(ref)byId('plan-clear').onclick=()=>{
+                if(jEdit(j=>{delete j.energyPlan})){
+                    jClose();
+                    showToast('✓','Referencia retirada. Tus comidas se conservan.');
+                }
+            };
+        }
+        function editEnergyPlan(ref){
+            jSheet('Indicación de consulta',`<form id="plan-entry" class="jp-block" autocomplete="off">
+                <p>Copia la cantidad diaria de tu consulta. Si te indicaron un rango, añade también la segunda cifra.</p>
+                <label>Calorías al día (kcal)<input name="from" inputmode="numeric" maxlength="5" required value="${ref?.from??''}"></label>
+                <label>Segunda cifra del rango (opcional)<input name="to" inputmode="numeric" maxlength="5" value="${ref&&ref.from!==ref.to?ref.to:''}"></label>
+                <label class="jp-check"><input type="checkbox" name="confirmed" required>Mi nutricionista o médico me indicó esta referencia.</label>
+                <button type="submit" class="jp-solid">Guardar referencia</button>
+                <button type="button" class="jp-soft" onclick="jClose()">Cancelar</button>
+                </form>`,energyPlan);
+            byId('plan-entry').onsubmit=e=>{
+                e.preventDefault();
+                const fields=new FormData(e.currentTarget);
+                const read=s=>/^[1-9][.\u00a0 ]?\d{3}$/.test(s)?Number(s.replace(/\D/g,'')):null;
+                const from=read(fields.get('from').trim());
+                const upper=fields.get('to').trim();
+                const to=upper?read(upper):from;
+                if(!fields.has('confirmed')||!from||!to||to<from)
+                    return jNotice('Revisa las cifras de tu consulta. Usa kcal diarias enteras y, para un rango, escribe primero la cifra menor.');
+                if(jEdit(j=>{j.energyPlan={source:'consultation',from,to}})){
+                    jClose();
+                    showToast('✓','Referencia diaria guardada.');
+                }
+            };
+        }
+
         function ringHelp(){
             jSheet('Calorías y energía',`<div class="jp-block"><h3>¿Cuánta energía necesito?</h3>
                 <p>El peso y la estatura son solo una parte. También cuentan la edad, el crecimiento y la actividad física.</p>
                 <p>Durante la adolescencia, un profesional de nutrición puede revisar tu crecimiento y orientarte sobre si necesitas un cambio de peso.</p>
-                <p>Las kcal de Hoy estiman lo que anotaste. Si tienes hambre, puedes comer aunque los anillos estén llenos.</p></div>
+                <p>Las kcal de Hoy estiman lo que anotaste. En «Referencia diaria» puedes ver la indicación de tu consulta. Los anillos muestran el avance del registro.</p></div>
                 <div class="jp-block"><h3>¿Cómo se llenan los anillos?</h3>
                 <p>El desayuno, el almuerzo y la cena tienen un espacio cada uno. Si anotas una merienda, también se incluye.</p>
                 <p>Cada anillo avanza cuando hay un dato para esa comida. Si falta la proteína, por ejemplo, pueden avanzar las calorías mientras queda pendiente la proteína.</p>
@@ -1930,6 +1991,7 @@ body:has(#jp-modal[open]){overflow:hidden}
                 ${jBtn('Ver análisis de hoy','todayReview()','jp-solid')}`);
         }
         function renderNutritionLog() {
+            byId('plan-amount').textContent=energyPlanLabel(currentEnergyPlan());
             const day=dailyNutrition();
             function amount(field){
                 if(!day.foods.length)return '—';
